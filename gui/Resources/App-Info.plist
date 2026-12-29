@@ -53,7 +53,7 @@
     <string>Issen-Software-Group/TetherKitNext</string>
 
     <!-- Sparkle self-update (SoftwareUpdater.swift). Inert unless build-gui.sh also
-         adds SUFeedURL and SUPublicEDKey (only when TETHERKITNEXT_SPARKLE_PUBLIC_KEY is set).
+         adds SUFeedURL and SUPublicEDKey (only when SPARKLE_ED_PUBLIC_KEY is set).
          Updates are always confirmed by the user: no silent background installs. -->
     <key>SUEnableAutomaticChecks</key>
     <true/>

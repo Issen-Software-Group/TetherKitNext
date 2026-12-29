@@ -1,5 +1,5 @@
 // Firma un DMG para el actualizador y escribe la firma en la salida. Usa solo lo que trae macOS.
-//   CLAVE_ACTUALIZACIONES=… swift scripts/firmar-actualizacion.swift MiApp.app MiApp.dmg
+//   SPARKLE_ED_PRIVATE_KEY=… swift scripts/firmar-actualizacion.swift MiApp.app MiApp.dmg
 // La clave es una semilla Ed25519 de 32 bytes en base64. Se comprueba contra la pública que lleva la app: si no
 // fueran pareja, todos los Mac rechazarían la actualización.
 import CryptoKit
@@ -12,7 +12,7 @@ func fail(_ text: String) -> Never {
 
 guard CommandLine.arguments.count == 3 else { fail("Uso: firmar-actualizacion.swift MiApp.app MiApp.dmg") }
 let (app, dmg) = (CommandLine.arguments[1], CommandLine.arguments[2])
-guard let text = ProcessInfo.processInfo.environment["CLAVE_ACTUALIZACIONES"],
+guard let text = ProcessInfo.processInfo.environment["SPARKLE_ED_PRIVATE_KEY"],
       let seed = Data(base64Encoded: text.trimmingCharacters(in: .whitespacesAndNewlines)),
       let key = try? Curve25519.Signing.PrivateKey(rawRepresentation: seed) else { fail("Falta la clave privada o no es válida") }
 guard let info = NSDictionary(contentsOfFile: app + "/Contents/Info.plist"), let shipped = info["SUPublicEDKey"] as? String else { fail("La app no lleva SUPublicEDKey") }

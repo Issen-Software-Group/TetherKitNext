@@ -32,7 +32,7 @@ concurrency:
 env:
   APP_NAME: TetherKitNext
   # Única rama, además de la principal, desde la que se firma, y solo versiones con sufijo (1.3.0-beta.6).
-  RAMA_DESARROLLO: claude/eloquent-cori-c2lh6q
+  DEVELOPMENT_BRANCH: claude/eloquent-cori-c2lh6q
 
 jobs:
   validar:
@@ -44,15 +44,15 @@ jobs:
       - id: v
         env:
           VERSION: ${{ inputs.version }}
-          RAMA: ${{ github.event.repository.default_branch }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
           GH_TOKEN: ${{ github.token }}
-          SOLO_COMPILAR: ${{ inputs.solo_compilar }}
+          BUILD_ONLY: ${{ inputs.solo_compilar }}
         run: |
           set -euo pipefail
           [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z]+(\.[0-9A-Za-z]+)*)?$ ]] || { echo "::error::Versión no válida"; exit 1; }
-          if [ "$SOLO_COMPILAR" != true ] && [ "$GITHUB_REF" != "refs/heads/$RAMA" ]; then
-            [ "$GITHUB_REF" = "refs/heads/$RAMA_DESARROLLO" ] && [[ "$VERSION" == *-* ]] ||
-              { echo "::error::Las versiones definitivas se firman desde $RAMA; las de prueba, también desde $RAMA_DESARROLLO"; exit 1; }
+          if [ "$BUILD_ONLY" != true ] && [ "$GITHUB_REF" != "refs/heads/$DEFAULT_BRANCH" ]; then
+            [ "$GITHUB_REF" = "refs/heads/$DEVELOPMENT_BRANCH" ] && [[ "$VERSION" == *-* ]] ||
+              { echo "::error::Las versiones definitivas se firman desde $DEFAULT_BRANCH; las de prueba, también desde $DEVELOPMENT_BRANCH"; exit 1; }
           fi
           if gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/v$VERSION" >/dev/null 2>&1; then
             echo "::error::El tag v$VERSION ya existe; usa otra versión"; exit 1
@@ -70,15 +70,15 @@ jobs:
       - name: Comprobar la versión y la copia del firmador
         env:
           VERSION: ${{ inputs.version }}
-          SOLO_COMPILAR: ${{ inputs.solo_compilar }}
-          CLAVE_PUBLICA: ${{ vars.SPARKLE_ED_PUBLIC_KEY }}
+          BUILD_ONLY: ${{ inputs.solo_compilar }}
+          SPARKLE_ED_PUBLIC_KEY: ${{ vars.SPARKLE_ED_PUBLIC_KEY }}
         run: |
           set -euo pipefail
           EN_CODIGO="$(sed -n 's/^  VERSION \([0-9.]*\)$/\1/p' CMakeLists.txt | head -1)"
           [ "${VERSION%%-*}" = "$EN_CODIGO" ] ||
             { echo "::error::La versión $VERSION no coincide con CMakeLists.txt ($EN_CODIGO)"; exit 1; }
           # Una versión definitiva sin clave no se podría actualizar nunca sola.
-          if [ -z "$CLAVE_PUBLICA" ] && [[ "$VERSION" != *-* ]] && [ "$SOLO_COMPILAR" != true ]; then
+          if [ -z "$SPARKLE_ED_PUBLIC_KEY" ] && [[ "$VERSION" != *-* ]] && [ "$BUILD_ONLY" != true ]; then
             echo "::error::Falta la variable SPARKLE_ED_PUBLIC_KEY"; exit 1
           fi
           # firmar-macos no ejecuta scripts del proyecto: lleva una copia de este, que es el que se prueba.
@@ -96,9 +96,9 @@ jobs:
       - name: Compilar y probar
         env:
           # Sparkle compara este número, no la versión. Recrear o renombrar este workflow lo reinicia.
-          TETHERKITNEXT_BUILD_NUMBER: ${{ github.run_number }}
+          BUILD_NUMBER: ${{ github.run_number }}
           TETHERKITNEXT_RELEASE_VERSION: ${{ inputs.version }}
-          TETHERKITNEXT_SPARKLE_PUBLIC_KEY: ${{ vars.SPARKLE_ED_PUBLIC_KEY }}
+          SPARKLE_ED_PUBLIC_KEY: ${{ vars.SPARKLE_ED_PUBLIC_KEY }}
         run: |
           set -euo pipefail
           ./scripts/build-release.sh
@@ -161,22 +161,22 @@ jobs:
 
       - name: Importar el certificado en un llavero temporal
         env:
-          P12_BASE64: ${{ secrets.MAC_CERT_P12_BASE64 }}
-          P12_PASSWORD: ${{ secrets.MAC_CERT_PASSWORD }}
+          MAC_CERT_P12_BASE64: ${{ secrets.MAC_CERT_P12_BASE64 }}
+          MAC_CERT_PASSWORD: ${{ secrets.MAC_CERT_PASSWORD }}
         run: |
           set -euo pipefail
           umask 077
           KC="$RUNNER_TEMP/firma.keychain-db"
           P12="$RUNNER_TEMP/firma.p12"
           trap 'rm -f "$P12"' EXIT
-          [ -n "$P12_BASE64" ] || { echo "::error::El repositorio no recibe los secretos de la organización"; exit 1; }
+          [ -n "$MAC_CERT_P12_BASE64" ] || { echo "::error::El repositorio no recibe los secretos de la organización"; exit 1; }
           CLAVE="$(openssl rand -hex 24)"
           echo "::add-mask::$CLAVE"
-          printf '%s' "$P12_BASE64" | base64 --decode > "$P12"
+          printf '%s' "$MAC_CERT_P12_BASE64" | base64 --decode > "$P12"
           security create-keychain -p "$CLAVE" "$KC"
           security set-keychain-settings -lut 5400 "$KC"
           security unlock-keychain -p "$CLAVE" "$KC"
-          security import "$P12" -P "$P12_PASSWORD" -f pkcs12 -k "$KC" \
+          security import "$P12" -P "$MAC_CERT_PASSWORD" -f pkcs12 -k "$KC" \
             -T /usr/bin/codesign
           # Intermedio público de Apple. Los Mac de GitHub lo traen; uno recién instalado no, y sin él el certificado no vale.
           # codesign no lo encuentra en un llavero temporal: va en el de inicio de sesión y se quita al limpiar.
@@ -194,7 +194,7 @@ jobs:
           while IFS= read -r k; do LLAVEROS+=("$k"); done < <(
             security list-keychains -d user | sed -e 's/^ *"//' -e 's/"$//')
           security list-keychains -d user -s "${LLAVEROS[@]}"
-          if /usr/bin/openssl pkcs12 -in "$P12" -nokeys -passin env:P12_PASSWORD 2>/dev/null |
+          if /usr/bin/openssl pkcs12 -in "$P12" -nokeys -passin env:MAC_CERT_PASSWORD 2>/dev/null |
             awk '/^ *issuer/ && /Developer ID Certification Authority/ && !/G2/ {m=1} END {exit !m}'; then
             echo "::warning::Hay un certificado que no es G2: no sirve para firmar después del 1 de febrero de 2027"
           fi
@@ -344,18 +344,18 @@ jobs:
       - name: Firmar el DMG para el actualizador
         id: actualizacion
         env:
-          CLAVE_ACTUALIZACIONES: ${{ secrets.SPARKLE_ED_PRIVATE_KEY }}
+          SPARKLE_ED_PRIVATE_KEY: ${{ secrets.SPARKLE_ED_PRIVATE_KEY }}
         run: |
           set -euo pipefail
           APP="$RUNNER_TEMP/firma-trabajo/app/$APP_NAME.app"
           if ! plutil -extract SUPublicEDKey raw -o - "$APP/Contents/Info.plist" >/dev/null 2>&1; then
             echo "::warning::La app no lleva SUPublicEDKey: esta versión no se actualiza sola"; exit 0
           fi
-          [ -n "$CLAVE_ACTUALIZACIONES" ] || { echo "::error::Falta el secreto SPARKLE_ED_PRIVATE_KEY"; exit 1; }
+          [ -n "$SPARKLE_ED_PRIVATE_KEY" ] || { echo "::error::Falta el secreto SPARKLE_ED_PRIVATE_KEY"; exit 1; }
           # Copia de scripts/firmar-actualizacion.swift. Si cambia uno, cambia el otro: la compilación los compara.
           cat > "$RUNNER_TEMP/firmar-actualizacion.swift" <<'SWIFT'
           // Firma un DMG para el actualizador y escribe la firma en la salida. Usa solo lo que trae macOS.
-          //   CLAVE_ACTUALIZACIONES=… swift scripts/firmar-actualizacion.swift MiApp.app MiApp.dmg
+          //   SPARKLE_ED_PRIVATE_KEY=… swift scripts/firmar-actualizacion.swift MiApp.app MiApp.dmg
           // La clave es una semilla Ed25519 de 32 bytes en base64. Se comprueba contra la pública que lleva la app: si no
           // fueran pareja, todos los Mac rechazarían la actualización.
           import CryptoKit
@@ -368,7 +368,7 @@ jobs:
 
           guard CommandLine.arguments.count == 3 else { fail("Uso: firmar-actualizacion.swift MiApp.app MiApp.dmg") }
           let (app, dmg) = (CommandLine.arguments[1], CommandLine.arguments[2])
-          guard let text = ProcessInfo.processInfo.environment["CLAVE_ACTUALIZACIONES"],
+          guard let text = ProcessInfo.processInfo.environment["SPARKLE_ED_PRIVATE_KEY"],
                 let seed = Data(base64Encoded: text.trimmingCharacters(in: .whitespacesAndNewlines)),
                 let key = try? Curve25519.Signing.PrivateKey(rawRepresentation: seed) else { fail("Falta la clave privada o no es válida") }
           guard let info = NSDictionary(contentsOfFile: app + "/Contents/Info.plist"), let shipped = info["SUPublicEDKey"] as? String else { fail("La app no lleva SUPublicEDKey") }
@@ -376,8 +376,8 @@ jobs:
           guard let data = FileManager.default.contents(atPath: dmg), let signature = try? key.signature(for: data) else { fail("No se pudo firmar \(dmg)") }
           print(signature.base64EncodedString())
           SWIFT
-          FIRMA="$(swift "$RUNNER_TEMP/firmar-actualizacion.swift" "$APP" "salida/$APP_NAME.dmg")"
-          echo "firma=$FIRMA" >> "$GITHUB_OUTPUT"
+          SPARKLE_ED_SIGNATURE="$(swift "$RUNNER_TEMP/firmar-actualizacion.swift" "$APP" "salida/$APP_NAME.dmg")"
+          echo "firma=$SPARKLE_ED_SIGNATURE" >> "$GITHUB_OUTPUT"
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with: { name: final-macos, path: salida/, retention-days: 1, if-no-files-found: error }
@@ -408,7 +408,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           TAG: ${{ needs.validar.outputs.tag }}
-          FIRMA: ${{ needs.firmar-macos.outputs.firma }}
+          SPARKLE_ED_SIGNATURE: ${{ needs.firmar-macos.outputs.firma }}
         run: |
           set -euo pipefail
           if gh release view "$TAG" >/dev/null 2>&1; then
@@ -423,14 +423,14 @@ jobs:
           else
             # Nombre fijo: el botón de descarga del README usa releases/latest/download/TetherKitNext.dmg.
             cp "plano/$DMG" "plano/$APP_NAME.dmg"
-            [ -n "$FIRMA" ] || { echo "::error::Una versión definitiva necesita appcast.xml"; exit 1; }
+            [ -n "$SPARKLE_ED_SIGNATURE" ] || { echo "::error::Una versión definitiva necesita appcast.xml"; exit 1; }
           fi
           # También en las preliminares: quien recibe versiones de desarrollo se actualiza con él.
-          if [ -n "$FIRMA" ]; then
+          if [ -n "$SPARKLE_ED_SIGNATURE" ]; then
             gh api -X POST "repos/$GH_REPO/releases/generate-notes" -f tag_name="$TAG" \
               -f target_commitish="$GITHUB_SHA" --jq .body > cambios.md
             python3 -I codigo/scripts/make-appcast.py --app "meta/$APP_NAME.app" --dmg "plano/$DMG" \
-              --signature "$FIRMA" --notes cambios.md \
+              --signature "$SPARKLE_ED_SIGNATURE" --notes cambios.md \
               --download-url "https://github.com/$GH_REPO/releases/download/$TAG/$DMG" \
               --release-url "https://github.com/$GH_REPO/releases/tag/$TAG" > plano/appcast.xml
           fi

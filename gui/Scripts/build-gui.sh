@@ -9,8 +9,7 @@
 #   ./gui/Scripts/build-gui.sh --debug         # debug Swift build
 #
 # Signing (environment):
-#   TETHERKITNEXT_SPARKLE_PUBLIC_KEY
-#                             Sparkle EdDSA public key (base64). Set → the app updates itself from
+#   SPARKLE_ED_PUBLIC_KEY     Sparkle EdDSA public key (base64). Set → the app updates itself from
 #                             SUFeedURL; unset → check-only.
 #   TETHERKITNEXT_RELEASE_VERSION
 #                             Full version of a release, with its suffix (1.3.0-beta.6). Unset → the
@@ -72,7 +71,7 @@ VERSION="$(sed -n 's/^  VERSION \([0-9.]*\)$/\1/p' "${REPO_ROOT}/CMakeLists.txt"
 [[ -n "${VERSION}" ]] || die "cannot parse VERSION from CMakeLists.txt"
 # CFBundleVersion must increase monotonically for macOS to prefer the newer
 # copy; CI passes the run number, local builds use the marketing version.
-BUILD_NUMBER="${TETHERKITNEXT_BUILD_NUMBER:-${VERSION}}"
+BUILD_NUMBER="${BUILD_NUMBER:-${VERSION}}"
 
 read -r -a ARCHS <<< "$(lipo -archs "${LIB_DIR}/${LIBTETHERKITNEXT}")"
 log "TetherKitNext ${VERSION} (${BUILD_NUMBER}) · Swift ${SWIFT_CONFIGURATION} · ${ARCHS[*]}"
@@ -169,13 +168,13 @@ if [[ -n "${TETHERKITNEXT_RELEASE_VERSION:-}" ]]; then
 fi
 # Self-update is configured only when a Sparkle public key is supplied (the
 # release workflow does that when it holds the matching private key).
-if [[ -n "${TETHERKITNEXT_SPARKLE_PUBLIC_KEY:-}" ]]; then
+if [[ -n "${SPARKLE_ED_PUBLIC_KEY:-}" ]]; then
   feed_url="${TETHERKITNEXT_SPARKLE_FEED_URL:-https://github.com/Issen-Software-Group/TetherKitNext/releases/latest/download/appcast.xml}"
   plutil -insert SUFeedURL -string "${feed_url}" "${CONTENTS}/Info.plist"
-  plutil -insert SUPublicEDKey -string "${TETHERKITNEXT_SPARKLE_PUBLIC_KEY}" "${CONTENTS}/Info.plist"
+  plutil -insert SUPublicEDKey -string "${SPARKLE_ED_PUBLIC_KEY}" "${CONTENTS}/Info.plist"
   echo "  self-update: ${feed_url}"
 else
-  echo "  self-update: off (no TETHERKITNEXT_SPARKLE_PUBLIC_KEY; check-only)"
+  echo "  self-update: off (no SPARKLE_ED_PUBLIC_KEY; check-only)"
 fi
 plutil -lint "${CONTENTS}/Info.plist" >/dev/null
 cp "${GUI_DIR}/Resources/AppIcon.icns" "${CONTENTS}/Resources/"

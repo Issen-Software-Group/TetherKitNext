@@ -460,7 +460,7 @@ ctest --test-dir build -R common.i18n --output-on-failure
 
 1. `VERSION` in `CMakeLists.txt` must match the version's numbers (`1.3.0` for `1.3.0-beta.6`).
 2. Optional: run `firmar.yml` with `solo_compilar` on any branch. It builds and tests, and neither signs nor publishes.
-3. The owner runs **Actions › Firmar release** on `main` with the version. Versions with a suffix may also be signed from the branch in `RAMA_DESARROLLO` (`firmar.yml`), an exception the owner approved so that signed betas can be tested before the merge; final versions only from `main`. Update that name when the development branch changes. Jobs: `validar` → `compilar-macos` (project code, no secrets) → `firmar-macos` (secrets, no project code) → `release`.
+3. The owner runs **Actions › Firmar release** on `main` with the version. Versions with a suffix may also be signed from the branch in `DEVELOPMENT_BRANCH` (`firmar.yml`), an exception the owner approved so that signed betas can be tested before the merge; final versions only from `main`. Update that name when the development branch changes. Jobs: `validar` → `compilar-macos` (project code, no secrets) → `firmar-macos` (secrets, no project code) → `release`.
 4. The result is a **draft**. The owner compares its checksums with the run's summary and clicks **Publish release**; that creates the tag. A workflow cannot create tags in this repository.
 5. A version with a suffix is a prerelease. Every version gets `appcast.xml` (the update feed) once the key of section 9.2 exists. A stable version also gets `TetherKitNext.dmg` (the README's download button); if it lacks either, downloads or installed copies break, so the run fails instead.
 
@@ -468,17 +468,12 @@ What is specific to this app inside the signing job: the helper and the CLI get 
 
 ### 9.2 Self-update key (Sparkle) — not created yet
 
-Without it, a test version only says that a newer one exists, and `firmar.yml` refuses to make a stable release. The owner creates the pair once, on their Mac, with Sparkle's own tool, and stores the private key as the **repository secret** `SPARKLE_ED_PRIVATE_KEY` (with a copy outside GitHub) and the public key as the **repository variable** `SPARKLE_ED_PUBLIC_KEY`:
+Without it, a test version only says that a newer one exists, and `firmar.yml` refuses to make a stable release. The owner creates the pair once, on their own computer, with the script of the organization's private signing guide, never an agent or a workflow. The names are the organization's standard ones:
 
-```bash
-swift build --package-path gui
-gui/.build/artifacts/sparkle/Sparkle/bin/generate_keys   # prints the public key; reuses an existing pair
-umask 077
-gui/.build/artifacts/sparkle/Sparkle/bin/generate_keys -x "$TMPDIR/sparkle_private_key"
-gh secret set SPARKLE_ED_PRIVATE_KEY --repo Issen-Software-Group/TetherKitNext < "$TMPDIR/sparkle_private_key"
-rm -P "$TMPDIR/sparkle_private_key"
-gh variable set SPARKLE_ED_PUBLIC_KEY --repo Issen-Software-Group/TetherKitNext --body "<public key>"
-```
+| Name | Kind | Content |
+|---|---|---|
+| `SPARKLE_ED_PRIVATE_KEY` | Secret of this repository | Private key, 32 bytes in base64. The owner keeps a copy outside GitHub |
+| `SPARKLE_ED_PUBLIC_KEY` | Variable of this repository | Public key. The build writes it to `SUPublicEDKey` in Info.plist |
 
 The private key never appears in a chat, log, command line or commit. Never replace an existing pair: installed copies would reject every later update.
 

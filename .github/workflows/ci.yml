@@ -244,7 +244,7 @@ jobs:
 
       - name: Build, test, package
         env:
-          TETHERKITNEXT_BUILD_NUMBER: ${{ github.run_number }}
+          BUILD_NUMBER: ${{ github.run_number }}
         run: ./scripts/build-release.sh
 
       - name: Swift unit tests

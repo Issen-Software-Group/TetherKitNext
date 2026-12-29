@@ -5,7 +5,7 @@ import AppKit
 /// confirms in Sparkle's update dialog ("Install and Relaunch" / "Remind Me Later" / "Skip This Version").
 ///
 /// It is active only in builds that carry both `SUFeedURL` and `SUPublicEDKey` in Info.plist. build-gui.sh
-/// adds them when TETHERKITNEXT_SPARKLE_PUBLIC_KEY is set, which the release workflow does for builds whose DMG
+/// adds them when SPARKLE_ED_PUBLIC_KEY is set, which the release workflow does for builds whose DMG
 /// it signs. Local, ad-hoc and CI builds have no key: Sparkle is never started and the app keeps the
 /// check-only flow (UpdateChecker, linking to the release page).
 ///
