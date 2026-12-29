@@ -18,7 +18,7 @@
     <key>CFBundleDisplayName</key>
     <string>TetherKitNext</string>
     <key>CFBundleIdentifier</key>
-    <string>com.tetherkitnext.app</string>
+    <string>com.issensoftware.tetherkitnext</string>
     <key>CFBundleExecutable</key>
     <string>TetherKitNext</string>
     <key>CFBundlePackageType</key>
@@ -37,9 +37,8 @@
 
     <!-- Supported UI languages.
          The messages themselves are compiled into the binary (see TetherKitNextIPC/Localization.swift for why .lproj is
-         not used), so this does **not affect** what is actually displayed -- its purpose is to make
-         "System Settings -> General -> Language & Region -> Applications" able to list TetherKitNext and offer
-         these two options. The in-app language menu and this entry are independent of each other, and both work.
+         not used), so this does not affect what is displayed: it lets System Settings (General, Language &
+         Region, Applications) list TetherKitNext and offer these two options. The in-app language menu and this entry are independent of each other, and both work.
          The first entry also plays the role of CFBundleDevelopmentRegion. -->
     <key>CFBundleDevelopmentRegion</key>
     <string>en</string>
@@ -51,7 +50,7 @@
 
     <!-- GitHub owner/repo whose releases the in-app update check reads. -->
     <key>TetherKitNextUpdateRepository</key>
-    <string>AA-EION/TetherKitNext</string>
+    <string>Issen-Software-Group/TetherKitNext</string>
 
     <!-- Sparkle self-update (SoftwareUpdater.swift). Inert unless build-gui.sh also
          adds SUFeedURL and SUPublicEDKey (only when TETHERKITNEXT_SPARKLE_PUBLIC_KEY is set).

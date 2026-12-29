@@ -53,6 +53,12 @@ enum LegacyHelper {
         return true
     }
 
+    /// Stops the daemon of releases 1.0 to 1.2 if launchd still has it loaded. It exits like on any SIGTERM: the
+    /// session ends and its interfaces are destroyed. Its plist left with the replaced app, so it does not return.
+    static func stopPreviousDaemon() -> Bool {
+        run("/bin/launchctl", ["bootout", "system/\(HelperConstants.Previous.daemonLabel)"]) == 0
+    }
+
     private static func run(_ executable: String, _ arguments: [String]) -> Int32 {
         let process = Process()
         process.executableURL = URL(fileURLWithPath: executable)

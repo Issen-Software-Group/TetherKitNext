@@ -48,7 +48,13 @@ struct TetherKitNextApplication: App {
 final class AppDelegate: NSObject, NSApplicationDelegate {
     /// The single app model, shared by the main window and the menu bar extra. Owned here (not by the App struct)
     /// because the AppKit-owned main window is created from `applicationDidFinishLaunching`.
-    let model = AppModel()
+    let model: AppModel = {
+        // Before the model exists: its properties read the preferences when they are initialized.
+        if let current = Bundle.main.bundleIdentifier {
+            PreferencesMigration.run(from: HelperConstants.Previous.appBundleIdentifier, to: current)
+        }
+        return AppModel()
+    }()
     private var observers: [NSObjectProtocol] = []
 
     /// Whether macOS started the app as a login item ("Open at login" in Settings).

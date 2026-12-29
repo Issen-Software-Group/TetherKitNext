@@ -38,6 +38,7 @@ final class CodeSigningTests: XCTestCase {
         // launchd will not register a second job under a label that is still
         // loaded; the SMAppService daemon must not reuse the legacy label.
         XCTAssertNotEqual(HelperConstants.machServiceName, HelperConstants.Legacy.label)
+        XCTAssertNotEqual(HelperConstants.machServiceName, HelperConstants.Previous.daemonLabel)
         XCTAssertEqual(HelperConstants.daemonPlistName, HelperConstants.machServiceName + ".plist")
     }
 }

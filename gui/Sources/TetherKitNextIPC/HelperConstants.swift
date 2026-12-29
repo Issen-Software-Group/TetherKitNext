@@ -8,21 +8,21 @@ import Foundation
 public enum HelperConstants {
     /// Mach service name and launchd label of the privileged daemon.
     ///
-    /// Must match `Label` / `MachServices` in Resources/com.tetherkitnext.helperd.plist (embedded in the app at
+    /// Must match `Label` / `MachServices` in `daemonPlistName` under Resources/ (embedded in the app at
     /// Contents/Library/LaunchDaemons and registered through SMAppService).
     ///
     /// It differs from the legacy `com.tetherkit.helper` label because launchd refuses to register a second job
     /// under a label that is still loaded, and the legacy daemon may be. The daemon removes the legacy one on
     /// first start (see LegacyHelper).
-    public static let machServiceName = "com.tetherkitnext.helperd"
+    public static let machServiceName = "com.issensoftware.tetherkitnext.helper"
 
     /// File name of the daemon plist inside Contents/Library/LaunchDaemons, as `SMAppService.daemon(plistName:)`
     /// expects it.
-    public static let daemonPlistName = "com.tetherkitnext.helperd.plist"
+    public static let daemonPlistName = "com.issensoftware.tetherkitnext.helper.plist"
 
     /// Bundle identifier of TetherKitNext.app. The daemon only accepts XPC connections from code signed with this
     /// identifier (and its own Team ID).
-    public static let appBundleIdentifier = "com.tetherkitnext.app"
+    public static let appBundleIdentifier = "com.issensoftware.tetherkitnext"
 
     /// Where the command-line tool is linked for terminal use. /usr/local/bin is in the default PATH of every
     /// shell on macOS (/etc/paths) and survives `sudo`, so a symlink there makes `tetherkitnext-cli` and
@@ -38,6 +38,16 @@ public enum HelperConstants {
         public static let executablePath = "/Library/PrivilegedHelperTools/com.tetherkit.helper"
         public static let launchDaemonPlistPath = "/Library/LaunchDaemons/com.tetherkit.helper.plist"
         public static let toolsDirectory = "/Library/PrivilegedHelperTools"
+    }
+
+    /// Identifiers of releases 1.0 to 1.2, before the app moved to the `com.issensoftware` prefix.
+    ///
+    /// A daemon of those releases can still be loaded after the app was replaced. It accepts only the previous app
+    /// identifier, so the current app needs a daemon under its own label, which stops the previous one on start.
+    public enum Previous {
+        public static let daemonLabel = "com.tetherkitnext.helperd"
+        /// Preferences domain; its settings are copied once (`PreferencesMigration`).
+        public static let appBundleIdentifier = "com.tetherkitnext.app"
     }
 
     /// The authorization right required by privileged operations.

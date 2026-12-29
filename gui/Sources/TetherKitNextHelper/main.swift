@@ -1,12 +1,12 @@
 // tetherkitnext-helper: the privileged daemon running as root.
 //
-// Where its root comes from: launchd. The com.tetherkitnext.helperd.plist embedded in the app (registered via
+// Where its root comes from: launchd. The LaunchDaemon plist embedded in the app (registered via
 // SMAppService) declares MachServices, and launchd starts the daemon on demand when the app connects to this
 // Mach service, as root from the first instruction. That has nothing to do with whether the user pressed
 // the fingerprint, so the helper must re-verify "who is calling" itself on every call; see
 // TetherKitNextIPC/Authorization.swift.
 //
-// How it is installed: the app registers Contents/Library/LaunchDaemons/com.tetherkitnext.helperd.plist
+// How it is installed: the app registers Contents/Library/LaunchDaemons/com.issensoftware.tetherkitnext.helper.plist
 // through SMAppService, whose BundleProgram points at this binary inside TetherKitNext.app. launchd runs it in
 // place (nothing is copied into /Library), macOS asks the user to approve it in System Settings › Login
 // Items, and replacing the app updates the daemon.
@@ -42,6 +42,9 @@ TetherKitNextLibrary.startLogCapture(level: .info)
 // then are its registry entries truly orphaned.
 if LegacyHelper.removeIfPresent() {
     writeToStandardError("Removed the legacy com.tetherkit.helper LaunchDaemon")
+}
+if LegacyHelper.stopPreviousDaemon() {
+    writeToStandardError("Stopped the previous \(HelperConstants.Previous.daemonLabel) daemon")
 }
 
 // ---- Backstop cleanup ----

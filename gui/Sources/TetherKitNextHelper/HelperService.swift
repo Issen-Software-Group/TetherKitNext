@@ -15,8 +15,8 @@ import TetherKitNextIPC
 /// `@unchecked Sendable`: all mutable state is guarded by `stateLock`, and the work queues are serial. XPC
 /// invokes methods on arbitrary threads.
 final class HelperService: NSObject, TetherKitNextHelperProtocol, @unchecked Sendable {
-    private let lifecycleQueue = DispatchQueue(label: "com.tetherkitnext.helper.lifecycle")
-    private let networkQueue = DispatchQueue(label: "com.tetherkitnext.helper.network")
+    private let lifecycleQueue = DispatchQueue(label: "com.issensoftware.tetherkitnext.helper.lifecycle")
+    private let networkQueue = DispatchQueue(label: "com.issensoftware.tetherkitnext.helper.network")
 
     /// Protects session and notices. Hold times are extremely short, so an ordinary lock suffices.
     private let stateLock = NSLock()

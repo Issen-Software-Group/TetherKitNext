@@ -1037,7 +1037,7 @@ final class AppModel {
 
     /// Automatic check: at most once a day, silent on failure. A new version only lights up the hint in
     /// Settings and never interrupts with a popup.
-    /// It can be turned off with `defaults write com.tetherkitnext.app updateCheckDisabled -bool YES`.
+    /// It can be turned off with `defaults write com.issensoftware.tetherkitnext updateCheckDisabled -bool YES`.
     private func checkForUpdatesQuietly() async {
         guard let current = UpdateChecker.currentVersion else { return }
         let defaults = UserDefaults.standard
@@ -1136,7 +1136,7 @@ extension AppModel {
         autoConnectWaiting = state.autoConnectWaiting
         availableUpdate = state.updateVersion.map {
             UpdateChecker.Release(version: $0,
-                                  pageURL: URL(string: "https://github.com/AA-EION/TetherKitNext/releases")!)
+                                  pageURL: UpdateChecker.projectURL!.appendingPathComponent("releases"))
         }
         supportAppearance = state.support
         logs = state.logs

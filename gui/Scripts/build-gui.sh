@@ -31,7 +31,7 @@
 #                                       /usr/local/bin from the app on request)
 #   Contents/MacOS/tetherkitnext-helper     root daemon (SMAppService BundleProgram)
 #   Contents/Frameworks/                libtetherkitnext + libusb (@rpath), Sparkle.framework
-#   Contents/Library/LaunchDaemons/     com.tetherkitnext.helperd.plist
+#   Contents/Library/LaunchDaemons/     com.issensoftware.tetherkitnext.helper.plist
 #   Contents/Resources/Licenses/        TetherKitNext (MIT) and libusb (LGPL-2.1)
 set -euo pipefail
 
@@ -162,7 +162,7 @@ sed -e "s/__TETHERKITNEXT_VERSION__/${VERSION}/g" -e "s/__TETHERKITNEXT_BUILD__/
 # Self-update is configured only when a Sparkle public key is supplied (the
 # release workflow does that when it holds the matching private key).
 if [[ -n "${TETHERKITNEXT_SPARKLE_PUBLIC_KEY:-}" ]]; then
-  feed_url="${TETHERKITNEXT_SPARKLE_FEED_URL:-https://github.com/AA-EION/TetherKitNext/releases/latest/download/appcast.xml}"
+  feed_url="${TETHERKITNEXT_SPARKLE_FEED_URL:-https://github.com/Issen-Software-Group/TetherKitNext/releases/latest/download/appcast.xml}"
   plutil -insert SUFeedURL -string "${feed_url}" "${CONTENTS}/Info.plist"
   plutil -insert SUPublicEDKey -string "${TETHERKITNEXT_SPARKLE_PUBLIC_KEY}" "${CONTENTS}/Info.plist"
   echo "  self-update: ${feed_url}"
@@ -171,8 +171,8 @@ else
 fi
 plutil -lint "${CONTENTS}/Info.plist" >/dev/null
 cp "${GUI_DIR}/Resources/AppIcon.icns" "${CONTENTS}/Resources/"
-cp "${GUI_DIR}/Resources/com.tetherkitnext.helperd.plist" "${CONTENTS}/Library/LaunchDaemons/"
-plutil -lint "${CONTENTS}/Library/LaunchDaemons/com.tetherkitnext.helperd.plist" >/dev/null
+cp "${GUI_DIR}/Resources/com.issensoftware.tetherkitnext.helper.plist" "${CONTENTS}/Library/LaunchDaemons/"
+plutil -lint "${CONTENTS}/Library/LaunchDaemons/com.issensoftware.tetherkitnext.helper.plist" >/dev/null
 cp "${REPO_ROOT}/LICENSE" "${CONTENTS}/Resources/Licenses/TetherKitNext-LICENSE.txt"
 cp "${REPO_ROOT}/NOTICE.md" "${CONTENTS}/Resources/Licenses/NOTICE.md"
 cp "${GUI_DIR}/Resources/Licenses/Sparkle-LICENSE.txt" "${CONTENTS}/Resources/Licenses/"
@@ -247,8 +247,8 @@ fix_links "${CONTENTS}/MacOS/tetherkitnext-cli" "@executable_path/../Frameworks"
 # Signing — inside out: libraries, then helper executables, then the bundle.
 #
 # Each executable gets an explicit identifier: the XPC code-signing
-# requirements (TetherKitNextIPC/CodeSigning.swift) pin com.tetherkitnext.app for the
-# client and com.tetherkitnext.helperd for the daemon.
+# requirements (TetherKitNextIPC/CodeSigning.swift) pin com.issensoftware.tetherkitnext for the
+# client and com.issensoftware.tetherkitnext.helper for the daemon.
 # ------------------------------------------------------------------------------
 if [[ -n "${SIGN_IDENTITY}" ]]; then
   log "Signing with ${SIGN_IDENTITY} (hardened runtime)"
@@ -269,9 +269,9 @@ sign "${SPARKLE_B}/Updater.app"
 sign "${CONTENTS}/Frameworks/Sparkle.framework"
 sign "${CONTENTS}/Frameworks/${libusb_name}"
 sign "${CONTENTS}/Frameworks/${tetherkitnext_dylib}"
-sign --identifier com.tetherkitnext.cli "${CONTENTS}/MacOS/tetherkitnext-cli"
-sign --identifier com.tetherkitnext.helperd "${CONTENTS}/MacOS/tetherkitnext-helper"
-sign --identifier com.tetherkitnext.app "${APP_DIR}"
+sign --identifier com.issensoftware.tetherkitnext.cli "${CONTENTS}/MacOS/tetherkitnext-cli"
+sign --identifier com.issensoftware.tetherkitnext.helper "${CONTENTS}/MacOS/tetherkitnext-helper"
+sign --identifier com.issensoftware.tetherkitnext "${APP_DIR}"
 
 # ------------------------------------------------------------------------------
 # Self-check: things that are cheap to verify here and expensive to discover on

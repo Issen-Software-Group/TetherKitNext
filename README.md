@@ -10,14 +10,14 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/AA-EION/TetherKitNext/releases/latest/download/TetherKitNext.dmg">
+  <a href="https://github.com/Issen-Software-Group/TetherKitNext/releases/latest/download/TetherKitNext.dmg">
     <img src="https://img.shields.io/badge/Download_for_macOS-TetherKitNext.dmg-2EA44F?style=for-the-badge&logo=apple&logoColor=white" height="56" alt="Download TetherKitNext for macOS">
   </a>
   <br>
-  <a href="https://github.com/AA-EION/TetherKitNext/releases/latest">
-    <img src="https://img.shields.io/github/v/release/AA-EION/TetherKitNext?label=latest%20version&style=flat-square" alt="Latest version">
+  <a href="https://github.com/Issen-Software-Group/TetherKitNext/releases/latest">
+    <img src="https://img.shields.io/github/v/release/Issen-Software-Group/TetherKitNext?label=latest%20version&style=flat-square" alt="Latest version">
   </a>
-  <sub>&nbsp;·&nbsp;macOS 14 or later · Apple silicon and Intel · <a href="https://github.com/AA-EION/TetherKitNext/releases">all releases</a></sub>
+  <sub>&nbsp;·&nbsp;macOS 14 or later · Apple silicon and Intel · <a href="https://github.com/Issen-Software-Group/TetherKitNext/releases">all releases</a></sub>
 </p>
 
 <p align="center">
@@ -65,9 +65,9 @@ close to what the cable can carry.
 
 ## Install
 
-1. **[Download TetherKitNext.dmg](https://github.com/AA-EION/TetherKitNext/releases/latest/download/TetherKitNext.dmg)**
+1. **[Download TetherKitNext.dmg](https://github.com/Issen-Software-Group/TetherKitNext/releases/latest/download/TetherKitNext.dmg)**
    (always the latest version; older versions and test builds are on the
-   [Releases page](https://github.com/AA-EION/TetherKitNext/releases)).
+   [Releases page](https://github.com/Issen-Software-Group/TetherKitNext/releases)).
 2. Open it and drag **TetherKitNext** into **Applications**.
 3. Open TetherKitNext from your Applications folder.
 4. Click **Enable Background Component**. macOS will ask you to allow it once, in
@@ -95,8 +95,9 @@ Test builds (pre-releases) and builds without the project's update key only tell
 new version exists and open its download page.
 
 Coming from 1.2.0 or earlier, update once by hand: download the new .dmg and replace the app
-in Applications. If the background component is still running the old version,
-**Settings** shows a button to restart it.
+in Applications. Your settings are kept, but macOS sees the background component as a new one, so
+the app asks you to **enable it once more**. If you had turned on *Open TetherKitNext at login*,
+check that it's still on in **Settings**.
 
 ### Uninstalling
 
@@ -263,7 +264,7 @@ Tip: `sudo` doesn't always pass your language setting through, so use `--lang en
 | **"No address from the device"** | A phone: check that USB tethering is on; the page updates by itself when an address arrives. A device with a fixed address: use the suggested address, or type one in the device's network. |
 | **Error about another program using the device** | Something else is holding the phone's USB connection, often an old HoRNDIS install. Remove it and restart. |
 | **Slow speeds** | Use a USB 3 port and a short, good cable. Close other tethering apps. See [docs/PERFORMANCE.md](docs/PERFORMANCE.md) for tuning. |
-| **Anything else** | The **Activity** page shows exactly what happened. Include it when you open an [issue](https://github.com/AA-EION/TetherKitNext/issues). |
+| **Anything else** | The **Activity** page shows exactly what happened. Include it when you open an [issue](https://github.com/Issen-Software-Group/TetherKitNext/issues). |
 
 ---
 

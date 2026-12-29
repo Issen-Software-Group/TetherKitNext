@@ -9,7 +9,7 @@ import TetherKitNextIPC
 ///
 /// Privacy: only GitHub's public REST API (releases/latest) is requested, with no local machine information.
 /// The automatic check runs at most once a day and fails silently;
-/// `defaults write com.tetherkitnext.app updateCheckDisabled -bool YES` turns it off completely.
+/// `defaults write com.issensoftware.tetherkitnext updateCheckDisabled -bool YES` turns it off completely.
 enum UpdateChecker {
     struct Release: Equatable, Sendable {
         /// The version number with the v prefix removed, such as "0.2.0".
@@ -85,7 +85,7 @@ enum UpdateChecker {
         // Only accept a plain "owner/repo"; anything else falls back.
         let valid = value.range(of: "^[A-Za-z0-9-]+/[A-Za-z0-9._-]+$",
                                 options: .regularExpression) != nil
-        return valid ? value : "AA-EION/TetherKitNext"
+        return valid ? value : "Issen-Software-Group/TetherKitNext"
     }
 
     static var projectURL: URL? { URL(string: "https://github.com/\(repository)") }

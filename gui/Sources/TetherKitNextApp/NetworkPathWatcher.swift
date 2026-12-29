@@ -25,7 +25,7 @@ final class NetworkPathWatcher {
             let online = Self.hasOtherNetwork(path)
             Task { @MainActor in self?.hasOtherNetwork = online }
         }
-        monitor.start(queue: DispatchQueue(label: "com.tetherkitnext.app.network-path"))
+        monitor.start(queue: DispatchQueue(label: "com.issensoftware.tetherkitnext.network-path"))
     }
 
     nonisolated static func hasOtherNetwork(_ path: NWPath) -> Bool {

@@ -11,7 +11,7 @@ Signed with **Developer ID** and **notarized by Apple**.
 
 ### Coming from TetherKit 0.2.0 (beta 1–3) or upstream TetherKit?
 
-**TetherKitNext** installs alongside the old **TetherKit** app instead of replacing it. Remove the old app and its background helper first so both do not compete for your USB device: see the [upgrade steps](https://github.com/AA-EION/TetherKitNext#upgrading-from-tetherkit-020-betas).
+**TetherKitNext** installs alongside the old **TetherKit** app instead of replacing it. Remove the old app and its background helper first so both do not compete for your USB device: see the [upgrade steps](https://github.com/Issen-Software-Group/TetherKitNext#upgrading-from-tetherkit-020-betas).
 
 ---
 

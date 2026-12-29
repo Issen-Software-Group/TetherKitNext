@@ -9,7 +9,7 @@ import TetherKitNextUIModel
 enum PreferenceKey {
     /// Show live rates next to the menu bar icon.
     static let menuBarShowsSpeed = "menuBarShowsSpeed"
-    /// Existing key: `defaults write com.tetherkitnext.app updateCheckDisabled -bool YES`.
+    /// Existing key: `defaults write com.issensoftware.tetherkitnext updateCheckDisabled -bool YES`.
     static let updateCheckDisabled = "updateCheckDisabled"
     /// Opt-in "Advanced" sidebar section (network diagnostics). Off by default
     /// so everyday users only ever see the tethering flow.

@@ -3,7 +3,7 @@
   LaunchDaemon definition for the TetherKitNext privileged daemon.
 
   Shipped inside the app at
-    TetherKitNext.app/Contents/Library/LaunchDaemons/com.tetherkitnext.helperd.plist
+    TetherKitNext.app/Contents/Library/LaunchDaemons/com.issensoftware.tetherkitnext.helper.plist
   and registered by the app with SMAppService.daemon(plistName:). launchd then
   runs the daemon in place from the bundle (BundleProgram), so nothing is
   copied to /Library and updating the app updates the daemon.
@@ -18,7 +18,7 @@
 <plist version="1.0">
 <dict>
     <key>Label</key>
-    <string>com.tetherkitnext.helperd</string>
+    <string>com.issensoftware.tetherkitnext.helper</string>
 
     <!-- Relative to the app bundle root. -->
     <key>BundleProgram</key>
@@ -27,7 +27,7 @@
     <!-- Must match HelperConstants.machServiceName. -->
     <key>MachServices</key>
     <dict>
-        <key>com.tetherkitnext.helperd</key>
+        <key>com.issensoftware.tetherkitnext.helper</key>
         <true/>
     </dict>
 
@@ -35,7 +35,7 @@
          System Settings > Login Items. -->
     <key>AssociatedBundleIdentifiers</key>
     <array>
-        <string>com.tetherkitnext.app</string>
+        <string>com.issensoftware.tetherkitnext</string>
     </array>
 
     <key>StandardOutPath</key>
