@@ -113,7 +113,7 @@ void Bridge::Stop() {
 // =============================================================================
 
 void Bridge::SetPaused(bool paused) noexcept {
-  paused_.store(paused, std::memory_order_release);
+  paused_.store(paused, std::memory_order_seq_cst);
   if (!paused) {
     return;
   }
@@ -129,7 +129,7 @@ void Bridge::SetPaused(bool paused) noexcept {
   rx_ring_->Wake();
   while (running_.load(std::memory_order_acquire) &&
          !stop_requested_.load(std::memory_order_acquire) &&
-         !rx_paused_ack_.load(std::memory_order_acquire)) {
+         !rx_paused_ack_.load(std::memory_order_seq_cst)) {
     std::this_thread::yield();
   }
 }
@@ -143,9 +143,9 @@ void Bridge::RunReceiveInjector() noexcept {
   while (!stop_requested_.load(std::memory_order_acquire)) {
     // Withdraw the acknowledgement bit first, then judge whether paused. The order must not be reversed -- leaving the previous round's true would make
     // SetPaused(true) mistakenly think this thread has already stopped, when it is actually about to go take frames.
-    rx_paused_ack_.store(false, std::memory_order_release);
+    rx_paused_ack_.store(false, std::memory_order_seq_cst);
 
-    if (paused_.load(std::memory_order_acquire)) {
+    if (paused_.load(std::memory_order_seq_cst)) {
       // During a reset: do not move data, but do not drop it either -- frames in the queue continue to be sent after resuming.
       //
       // Setting the acknowledgement bit is for SetPaused(true) to see: from here until the next round sees paused_ change back to
