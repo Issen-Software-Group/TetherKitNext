@@ -158,6 +158,9 @@ void Bridge::RunReceiveInjector() noexcept {
     // Withdraw the acknowledgement bit first, then judge whether paused. The order must not be
     // reversed: leaving the previous round's true would make SetPaused(true) mistakenly think this
     // thread has already stopped, when it is actually about to go take frames.
+    //
+    // seq_cst on both sides of this handshake: each thread stores its own flag and then loads the
+    // other's, and release/acquire allows that load to run before the store.
     rx_paused_ack_.store(false, std::memory_order_seq_cst);
 
     if (paused_.load(std::memory_order_seq_cst)) {

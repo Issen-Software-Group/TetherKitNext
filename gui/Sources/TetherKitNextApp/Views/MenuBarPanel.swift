@@ -11,20 +11,16 @@ struct MenuBarLabel: View {
     var model: AppModel
     @AppStorage(PreferenceKey.menuBarShowsSpeed) private var showsSpeed = true
 
+    // Reads only the two derived values, never `status` or `throughput` (see AppModel.menuBarSymbol).
     var body: some View {
         HStack(spacing: 2) {
-            Image(systemName: Design.statusSymbol(for: model.status))
-            if model.status.runState == .running, showsSpeed {
+            Image(systemName: model.menuBarSymbol)
+            if showsSpeed, let speed = model.menuBarSpeed {
                 // Fully monospaced + fixed-width RateFormat: the status item keeps one width whatever the rate.
-                Text(speedText)
+                Text(speed)
                     .font(.system(size: 11, weight: .medium, design: .monospaced))
             }
         }
-    }
-
-    private var speedText: String {
-        "↓\(Format.compactBitrate(model.throughput.receiveBitsPerSecond))"
-            + " ↑\(Format.compactBitrate(model.throughput.transmitBitsPerSecond))"
     }
 }
 

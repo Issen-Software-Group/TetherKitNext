@@ -22,13 +22,23 @@ final class AppModel {
     private(set) var helperVersionMismatch: HelperVersionMismatch?
     private(set) var environment: EnvironmentReport?
     private(set) var devices: [DeviceDescriptor] = []
-    private(set) var status: SessionStatus = .idle
+    private(set) var status: SessionStatus = .idle {
+        didSet { updateMenuBarItem() }
+    }
     /// Why the last session failed, kept after the daemon reports `.idle` again (see `SessionFailure`).
     /// Cleared by `dismissFailure()` or a new session.
     private(set) var lastFailure: SessionFailure?
     private(set) var networkState: NetworkState = .empty
-    private(set) var throughput: ThroughputSample = .zero
+    private(set) var throughput: ThroughputSample = .zero {
+        didSet { updateMenuBarItem() }
+    }
     private(set) var throughputHistory: [ThroughputSample] = []
+
+    /// What the menu bar item shows. Kept apart from `status` and `throughput`, which change on every poll: the item is
+    /// always on screen, so it must be redrawn only when its symbol or its text really changes.
+    private(set) var menuBarSymbol = Design.statusSymbol(for: .idle)
+    /// The live rates, nil while no session runs.
+    private(set) var menuBarSpeed: String?
     private(set) var logs: [LogEntry] = []
     private(set) var droppedLogCount: UInt64 = 0
     /// The daemon is registered but the user has not approved it in System Settings › Login Items yet.
@@ -366,7 +376,7 @@ final class AppModel {
 
         if status.runState != .running, (sessionJustEnded || shouldRefreshDevices()) {
             if let fresh = try? await client.listDevices() {
-                devices = fresh
+                if fresh != devices { devices = fresh }
                 // If the selected device was unplugged, drop the selection; otherwise "Start" would look for a device
                 // at a nonexistent bus address.
                 if let selected = selectedDeviceID,
@@ -377,10 +387,10 @@ final class AppModel {
         }
 
         if status.systemInterface.isEmpty {
-            networkState = .empty
+            if networkState != .empty { networkState = .empty }
         } else if claimPollWork(.network) {
-            networkState = (try? await client.queryNetwork(interface: status.systemInterface))
-                ?? .empty
+            let fresh = (try? await client.queryNetwork(interface: status.systemInterface)) ?? .empty
+            if fresh != networkState { networkState = fresh }
         }
 
         restartHelperAfterUpdateIfNeeded()
@@ -408,6 +418,16 @@ final class AppModel {
         }
     }
 
+
+    private func updateMenuBarItem() {
+        let symbol = Design.statusSymbol(for: status)
+        if symbol != menuBarSymbol { menuBarSymbol = symbol }
+        let speed = status.runState == .running
+            ? "↓\(Format.compactBitrate(throughput.receiveBitsPerSecond))"
+                + " ↑\(Format.compactBitrate(throughput.transmitBitsPerSecond))"
+            : nil
+        if speed != menuBarSpeed { menuBarSpeed = speed }
+    }
 
     private func apply(status fresh: SessionStatus) {
         defer {
