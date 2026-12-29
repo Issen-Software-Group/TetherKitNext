@@ -75,8 +75,8 @@ unnecessary macOS job delays other projects too. Our CI is built so that
 does not need to:
 
 In short: docs-only changes run no macOS jobs, pushes to a **draft** pull
-request run a fast set of two, and the full set runs once a pull request is
-ready for review (and on `main`, weekly and on manual runs). The exact table is
+request run only the Linux checks, and the full set runs once a pull request is
+ready for review (and on `main` and manual runs). The exact table is
 in [AGENTS.md section 10](AGENTS.md#10-ci--shared-macos-runner-policy-mandatory-always).
 
 What we ask of everyone, people and AI agents alike:

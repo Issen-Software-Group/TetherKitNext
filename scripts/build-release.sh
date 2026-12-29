@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 #
 # One-shot release build: universal libusb → universal C++ (tests) → app → DMG.
-# CI and the release workflow both run exactly this, so "green in CI" and "what
+# CI and firmar.yml both run exactly this, so "green in CI" and "what
 # ships" are the same build.
 #
 #   ./scripts/build-release.sh

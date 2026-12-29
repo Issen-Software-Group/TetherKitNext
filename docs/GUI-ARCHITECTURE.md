@@ -10,11 +10,11 @@ This section lists changes from the upstream design; the other sections describe
 
 | Area | Upstream | Now |
 |---|---|---|
-| Daemon install | `AuthorizationExecuteWithPrivileges` (via `dlsym`) runs the helper with `--install`, which calls `setuid(0)` and runs `install-helper.sh` to copy files into `/Library/PrivilegedHelperTools` + `/Library/LaunchDaemons` | `SMAppService.daemon(plistName: "com.tetherkitnext.helperd.plist")`. `launchd` runs `Contents/MacOS/tetherkitnext-helper` **in place** from the signed bundle; the user approves it once in Login Items. No files are copied; `InstallerMode.swift` and `install-helper.sh` are gone |
-| Label / Mach service | `com.tetherkit.helper` | `com.tetherkitnext.helperd` (distinct label so it never collides with a still-loaded legacy job). The new daemon boots out and deletes the legacy install on first start (`LegacyHelper`) |
+| Daemon install | `AuthorizationExecuteWithPrivileges` (via `dlsym`) runs the helper with `--install`, which calls `setuid(0)` and runs `install-helper.sh` to copy files into `/Library/PrivilegedHelperTools` + `/Library/LaunchDaemons` | `SMAppService.daemon(plistName: "com.issensoftware.tetherkitnext.helper.plist")`. `launchd` runs `Contents/MacOS/tetherkitnext-helper` **in place** from the signed bundle; the user approves it once in Login Items. No files are copied; `InstallerMode.swift` and `install-helper.sh` are gone |
+| Label / Mach service | `com.tetherkit.helper` | `com.issensoftware.tetherkitnext.helper` (distinct label so it never collides with a still-loaded legacy job). The new daemon boots out and deletes the legacy install on first start, and stops the daemon of releases 1.0 to 1.2, `com.tetherkitnext.helperd` (`LegacyHelper`) |
 | Who may connect | Anyone; security relies only on per-call admin authorization | Team-signed builds: `setCodeSigningRequirement` on both ends (`CodeSigning.swift`, Team ID read from the running binary). Per-call authorization is kept as a second layer. Ad-hoc builds fall back to the authorization-only model |
 | Protocol revision | 3 | 5 (`SMAppService` daemon + `setCommandLineToolInstalled` + Touch ID empty-authorization support) |
-| Bundle layout | `Contents/Library/HelperTools/` payload | `MacOS/{TetherKitNext,tetherkitnext-cli,tetherkitnext-helper}`, `Frameworks/{libtetherkitnext.0,libusb-1.0.0}.dylib`, `Library/LaunchDaemons/com.tetherkitnext.helperd.plist`, `Resources/Licenses/` |
+| Bundle layout | `Contents/Library/HelperTools/` payload | `MacOS/{TetherKitNext,tetherkitnext-cli,tetherkitnext-helper}`, `Frameworks/{libtetherkitnext.0,libusb-1.0.0}.dylib`, `Library/LaunchDaemons/com.issensoftware.tetherkitnext.helper.plist`, `Resources/Licenses/` |
 | CLI on PATH | Installed separately | Daemon-managed symlink `/usr/local/bin/tetherkitnext-cli` → the CLI inside its own bundle (`CommandLineToolLink`) |
 | Architectures | arm64, Homebrew libusb | Universal (`arm64` + `x86_64`); libusb 1.0.30 built from a hash-pinned tarball (`scripts/build-libusb.sh`) |
 | Layout | Single dashboard under a 700 pt height budget | `NavigationSplitView`: Overview / Device / Network / Activity / Settings; one Connect button per page (status card on Overview, toolbar elsewhere) |
@@ -187,7 +187,7 @@ Switching languages in `AppModel.applyLanguage` updates three places atomically:
 
 ### 4.9 In-App Privileged Helper Installation (`SMAppService`)
 
-`HelperInstaller.swift` registers, restarts and removes the daemon with `SMAppService.daemon(plistName: "com.tetherkitnext.helperd.plist")` (see Section 0). Restart through `HelperInstaller.reregister()`, which waits for `launchd` to finish the transition (AGENTS.md pitfall 27). The installer based on `AuthorizationExecuteWithPrivileges` and a setuid trampoline was removed in 1.0.
+`HelperInstaller.swift` registers, restarts and removes the daemon with `SMAppService.daemon(plistName: "com.issensoftware.tetherkitnext.helper.plist")` (see Section 0). Restart through `HelperInstaller.reregister()`, which waits for `launchd` to finish the transition (AGENTS.md pitfall 27). The installer based on `AuthorizationExecuteWithPrivileges` and a setuid trampoline was removed in 1.0.
 
 ### 4.9b Layouts and auto-connect (`SimpleView.swift`, `LayoutViews.swift`, `AutoConnectPolicy.swift`)
 
@@ -200,19 +200,19 @@ Switching languages in `AppModel.applyLanguage` updates three places atomically:
 
 ### 4.10 Updates (`SoftwareUpdater.swift`, `UpdateChecker.swift`)
 
-**Self-update (Sparkle 2.10.1).** `SoftwareUpdater` wraps `SPUStandardUpdaterController` and is active only when Info.plist has `SUFeedURL` and `SUPublicEDKey`. `build-gui.sh` adds both when `TETHERKITNEXT_SPARKLE_PUBLIC_KEY` is set (the release workflow, from the `SPARKLE_ED_PUBLIC_KEY` repository variable). The feed is `releases/latest/download/appcast.xml`, written by `scripts/make-appcast.py` for stable releases only. The app usually has no Dock icon, so it opts into Sparkle's gentle reminders: a scheduled update that would open behind other apps is shown as the gear dot and the Settings badge instead (`onScheduledUpdateFound`), which open Sparkle's dialog when clicked. Only Developer ID builds embed the key; ad-hoc test builds stay check-only.
+**Self-update (Sparkle 2.10.1).** `SoftwareUpdater` wraps `SPUStandardUpdaterController` and is active only when Info.plist has `SUFeedURL` and `SUPublicEDKey`. `build-gui.sh` adds both when `TETHERKITNEXT_SPARKLE_PUBLIC_KEY` is set (`firmar.yml`, from the `SPARKLE_ED_PUBLIC_KEY` repository variable). The feed is `releases/latest/download/appcast.xml`, written by `scripts/make-appcast.py` for stable releases only. The app usually has no Dock icon, so it opts into Sparkle's gentle reminders: a scheduled update that would open behind other apps is shown as the gear dot and the Settings badge instead (`onScheduledUpdateFound`), which open Sparkle's dialog when clicked. Only Developer ID builds embed the key; ad-hoc test builds stay check-only.
 - Always user-confirmed: `SUAllowsAutomaticUpdates` / `SUAutomaticallyUpdate` are off; scheduled checks show Sparkle's dialog. The Settings toggle drives `automaticallyChecksForUpdates`.
-- Trust: EdDSA signature checked before extraction (`SUVerifyUpdateBeforeExtraction`), plus Sparkle's same-Team-ID code-signing check. The release job runs `scripts/verify-sparkle-signature.swift` with the key embedded in the built app, so a secret/variable mismatch fails the release instead of every user's update.
-- `CFBundleVersion` is the release workflow's run number (Sparkle compares it). Never build a release from another workflow, whose run numbers are unrelated.
+- Trust: EdDSA signature checked before extraction (`SUVerifyUpdateBeforeExtraction`), plus Sparkle's same-Team-ID code-signing check. `scripts/firmar-actualizacion.swift` refuses to sign unless the private key matches the one embedded in the app, so a mismatch fails the release instead of every user's update.
+- `CFBundleVersion` is `firmar.yml`'s run number (Sparkle compares it). Never build a release from another workflow, whose run numbers are unrelated.
 - The daemon: `updaterWillRelaunchApplication` sets `restartHelperAfterUpdate`; after relaunch `AppModel.restartHelperAfterUpdateIfNeeded()` restarts it once its build differs and no session is running.
 - Packaging: `Sparkle.framework` is copied with `ditto` from `gui/.build/artifacts` and re-signed inside-out (Installer.xpc, Downloader.xpc with `--preserve-metadata=entitlements`, Autoupdate, Updater.app, the framework) before the app.
 
 **Check-only fallback.** Builds without the key (local, ad-hoc, CI) use `UpdateChecker.swift`, which queries GitHub's `releases/latest` API and performs semantic version comparison against `CFBundleShortVersionString` in `Info.plist` (single-sourced from `CMakeLists.txt`), opening the release page rather than replacing the app:
 
 - **Two entry points**: manual "Check for Updates…" in the application menu (presents a result dialog with the release page link), and an automatic background check at most once per 24 hours that quietly surfaces a non-intrusive badge when a newer release is available.
-- **Privacy**: only queries the public GitHub Releases API (`https://api.github.com/repos/AA-EION/TetherKitNext/releases/latest`) and fails silently when offline. Can be disabled completely via:
+- **Privacy**: only queries the public GitHub Releases API (`https://api.github.com/repos/Issen-Software-Group/TetherKitNext/releases/latest`) and fails silently when offline. Can be disabled completely via:
   ```bash
-  defaults write com.tetherkitnext.app updateCheckDisabled -bool YES
+  defaults write com.issensoftware.tetherkitnext updateCheckDisabled -bool YES
   ```
 - Bare `swift run` executables have no `Info.plist` version string and automatically skip the check.
 - Every release must be tagged `vX.Y.Z` and published as a GitHub Release so `releases/latest` resolves it.
@@ -287,8 +287,8 @@ Troubleshooting quick reference:
 
 | Symptom | Where to Check First |
 |---|---|
-| UI stays on "Enable Background Component" | Check `launchctl print system/com.tetherkitnext.helperd` (or legacy `system/com.tetherkit.helper`) and ensure the app is in `/Applications` and enabled in *System Settings › General › Login Items & Extensions*. |
-| Helper fails to start | Check `/var/log/tetherkitnext-helper.log` (or unified logging for `com.tetherkitnext.helperd`). |
+| UI stays on "Enable Background Component" | Check `launchctl print system/com.issensoftware.tetherkitnext.helper` (or legacy `system/com.tetherkit.helper`) and ensure the app is in `/Applications` and enabled in *System Settings › General › Login Items & Extensions*. |
+| Helper fails to start | Check `/var/log/tetherkitnext-helper.log` (or unified logging for `com.issensoftware.tetherkitnext.helper`). |
 | Connection fails | Check the **Activity** log panel in the app (supports one-click copy). |
 | App still links against Homebrew `libusb` | Inspect `otool -L dist/TetherKitNext.app/Contents/Frameworks/libtetherkitnext.0.*.dylib`. |
 | Clicking "Connect" reports `errAuthorizationExternalizeNotAllowed (-60005)` | The App released `AuthorizationRef` prematurely before the helper finished `CreateFromExternalForm`; see Section 4.4 rule 4. |

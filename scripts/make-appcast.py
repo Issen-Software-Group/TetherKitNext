@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
 """Write the Sparkle appcast (update feed) for one release to stdout.
 
-Used by .github/workflows/release.yml. The feed holds only the newest stable
+Used by .github/workflows/firmar.yml. The feed holds only the newest stable
 release: it is served as releases/latest/download/appcast.xml, so every
 release replaces it, and Sparkle only needs the newest item.
 
 Versions come from the built app, never from the tag, so the feed always
 describes exactly what was signed:
-  sparkle:version             CFBundleVersion (the release workflow's run number;
+  sparkle:version             CFBundleVersion (firmar.yml's run number;
                               Sparkle compares this and it only ever grows)
   sparkle:shortVersionString  CFBundleShortVersionString (shown to the user)
   sparkle:minimumSystemVersion  LSMinimumSystemVersion
@@ -32,7 +32,7 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--app", required=True, help="built TetherKitNext.app")
     parser.add_argument("--dmg", required=True, help="the signed, notarized DMG")
-    parser.add_argument("--signature", required=True, help="sign_update -p output")
+    parser.add_argument("--signature", required=True, help="base64 EdDSA signature of the DMG")
     parser.add_argument("--notes", required=True, help="release notes (Markdown)")
     parser.add_argument("--download-url", required=True)
     parser.add_argument("--release-url", required=True)

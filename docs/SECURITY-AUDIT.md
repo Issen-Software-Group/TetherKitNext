@@ -36,8 +36,8 @@ that include device serial numbers, status) and `setLanguage` were open to any
 local user. The authorization-only model was also a deliberate workaround for
 source builds, which can't be code-signed consistently.
 *Fix:* team-signed builds now call `setCodeSigningRequirement` on both sides.
-The daemon only accepts `com.tetherkitnext.app` signed by the same Team ID, and
-the app only talks to `com.tetherkitnext.helperd` signed by the same Team ID. The
+The daemon only accepts `com.issensoftware.tetherkitnext` signed by the same Team ID, and
+the app only talks to `com.issensoftware.tetherkitnext.helper` signed by the same Team ID. The
 check runs against the peer's audit token, so PID reuse can't spoof it. The
 Team ID is read at runtime from the binary's own signature
 (`CodeSigning.swift`). The per-call admin authorization check is kept as a
@@ -186,7 +186,7 @@ take 1.0.31 when it is tagged, rather than shipping an untagged snapshot.
 …). A moved tag runs new code in jobs that hold the Developer ID certificate
 and notary key. All `uses:` are now pinned to full commit SHAs (same major
 versions, latest patch: checkout v5.1.0, cache v4.3.0, upload-artifact v4.6.2,
-download-artifact v4.3.0), with `.github/dependabot.yml` proposing updates.
+download-artifact v4.3.0).
 
 **S2. `actions/checkout` persisted the job token in `.git/config`.** No job
 pushes with git (the prerelease job uses `GH_TOKEN` via `gh`), so every
@@ -236,11 +236,11 @@ own trust argument:
   Sparkle additionally requires the new app to be signed by the same Developer
   ID Team as the running one. The download is also notarized and stapled.
 * **Key handling.** The private key exists only in the `SPARKLE_ED_PRIVATE_KEY`
-  secret and in the maintainer's keychain. The release job passes it to
-  `sign_update` on stdin (`--ed-key-file -`), never as an argument or a file.
-  Before publishing, `scripts/verify-sparkle-signature.swift` checks the
-  signature with the key embedded in the built app, so a mismatched
-  secret/variable pair cannot ship.
+  secret and with the maintainer. One step of `firmar.yml` reads it, after
+  notarization, and passes it to `scripts/firmar-actualizacion.swift` in its
+  environment, never as an argument or a file. The script refuses to sign
+  unless the key matches the one embedded in the app, so a mismatched pair
+  cannot ship.
 * **No silent installs.** Automatic installation is disabled; every update
   needs the user's confirmation in Sparkle's dialog.
 * **Feed.** Served over HTTPS from this repository's latest release. Anyone

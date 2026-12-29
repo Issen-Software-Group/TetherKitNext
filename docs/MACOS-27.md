@@ -33,7 +33,7 @@ Xcode 27 build works on macOS 27. CI hit this when the jobs shared a libusb
 cache. Until the cause is found:
 
 * Release and packaging builds select **Xcode 26** explicitly
-  (`ci.yml` `package`, `release.yml`).
+  (`ci.yml` `package`, `firmar.yml`).
 * The libusb cache key includes the SDK and OS version.
 * The DMG smoke test on `macos-15` runs `tetherkitnext-cli --list`, which
   enumerates USB devices, so a release built with the wrong toolchain fails CI.

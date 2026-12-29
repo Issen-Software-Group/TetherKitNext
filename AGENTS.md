@@ -134,8 +134,8 @@ TetherKitNext/
 │   ├── Tests/                  TetherKitNextIPCTests, TetherKitNextUIModelTests (XCTest)
 │   ├── Resources/              App-Info.plist, LaunchDaemon plist, AppIcon, third-party license texts (Sparkle)
 │   └── Scripts/                Build and helper uninstall scripts
-├── scripts/               libusb build, release build, CI certificate import, DMG packaging (dmg/ assets), Sparkle appcast + signature check, comment-only change check
-├── .github/               CI + release workflows (SHA-pinned actions), Dependabot, release notes template, PR template, issue forms
+├── scripts/               libusb build, release build, DMG packaging (dmg/ assets), Sparkle appcast + update signature, comment-only change check
+├── .github/               CI and signing (`firmar.yml`) workflows (SHA-pinned actions), release notes template, PR template, issue forms
 ├── tests/                 doctest unit test suite
 ├── benchmarks/            Lightweight benchmark harness and microbenchmarks
 ├── third_party/           Vendored doctest 2.4.12 (tests only) and its CMakeLists.txt
@@ -257,10 +257,10 @@ Legend: `✅ Completed` `🚧 In Progress` `⬜ Not Started`
 
 ### Current Status
 
-- **Distribution**: Signed and notarized universal DMG (`scripts/build-release.sh`, shared across CI and releases). In-app updates through **Sparkle 2.10.1** (user-confirmed; EdDSA feed at `releases/latest/download/appcast.xml`, stable releases only) when the release has the `SPARKLE_ED_PRIVATE_KEY` secret and the `SPARKLE_ED_PUBLIC_KEY` variable; otherwise check-only. Security audit documented in [docs/SECURITY-AUDIT.md](docs/SECURITY-AUDIT.md).
-- **Privileged Daemon**: `SMAppService` with label `com.tetherkitnext.helperd`, executed in-place from the `.app` bundle; automatically cleans up legacy `com.tetherkit.helper` installs on first run. XPC protocol revision 5.
+- **Distribution**: Signed and notarized universal DMG (`scripts/build-release.sh`, shared across CI and releases). In-app updates through **Sparkle 2.10.1** (user-confirmed; EdDSA feed at `releases/latest/download/appcast.xml`, stable releases only) once the key pair of section 9.2 exists; otherwise check-only. Security audit documented in [docs/SECURITY-AUDIT.md](docs/SECURITY-AUDIT.md).
+- **Privileged Daemon**: `SMAppService` with label `com.issensoftware.tetherkitnext.helper`, executed in-place from the `.app` bundle; on start it removes legacy `com.tetherkit.helper` installs and stops the daemon of releases 1.0 to 1.2 (pitfall 54). XPC protocol revision 5.
 - **Tests**: 24 CTest suites (incl. `core.peer_address`); SwiftPM suites (`TetherKitNextIPCTests`: localization, helper constants, authorization, code signing, rate formatting; `TetherKitNextUIModelTests`: panes, interface traffic, link assessment, auto-connect policy, interface style, session failure, polling policy, support prompt). Test names and messages are English; only test data that checks multibyte handling or the zh table itself is Chinese.
-- **CI** (tiered by the shared-runner policy, section 10): Native builds and tests on `macos-15`, `macos-26`, `macos-15-intel` and `xcode-27` (macOS 27 Golden Gate), universal `.app` + DMG packaging, Intel hardware DMG installation smoke test, ThreadSanitizer, `feth` ABI gate (also on macOS 27), and a macOS 27 GUI build + launch smoke test. All third-party actions are pinned to commit SHAs (Dependabot updates them). **CodeQL** (`codeql.yml`: c-cpp, swift, actions, python; security-extended; weekly + PRs; pinned to macOS 26 / Xcode 26) and **Lint** (`lint.yml`: clang-format 18 on changed lines, blocking; clang-tidy on changed sources, advisory). **UI snapshots** (`ui-snapshots.yml`) run only on the triggers in section 10. The `CI result` job in `ci.yml` is the single required check. Section 10 says what runs when.
+- **CI** (tiered by the shared-runner policy, section 10): Native builds and tests on `macos-15`, `macos-26`, `macos-15-intel` and `xcode-27` (macOS 27 Golden Gate), universal `.app` + DMG packaging, Intel hardware DMG installation smoke test, ThreadSanitizer, `feth` ABI gate (also on macOS 27), and a macOS 27 GUI build + launch smoke test. All actions are GitHub's own and pinned to commit SHAs. **CodeQL** (`codeql.yml`: c-cpp, swift, actions, python; security-extended; PRs and `main`; pinned to macOS 26 / Xcode 26) and **Lint** (`lint.yml`: clang-format 18 on changed lines, blocking; clang-tidy on changed sources, advisory). **UI snapshots** (`ui-snapshots.yml`) run only on the triggers in section 10. The `CI result` job in `ci.yml` is the single required check. Section 10 says what runs when.
 
 ### GUI & Architecture Notes
 
@@ -382,7 +382,7 @@ RNDIS negotiation complete: version 1.0, MTU 1500, device aggregation limit 1580
 29. **Don't reintroduce a SwiftUI `Window` scene for the main window.** With a `MenuBarExtra`, SwiftUI resurrects it when the app is activated. `MainWindowController` owns an `NSWindow`; reopen via `MainWindowController.shared?.present()`. Without a window scene there is no default File ▸ Close, so keep the explicit ⌘W `CommandGroup`, and use `@AppStorage` (no `@SceneStorage`, there is no scene).
 30. **`getifaddrs` byte counters (`struct if_data`) are 32-bit and wrap at 4 GiB.** Read 64-bit counters from the `NET_RT_IFLIST2` sysctl (`if_msghdr2.ifm_data`, `if_data64`); a decrease then always means the interface was recreated (`feth` pairs are, every session).
 31. **Root child processes must be spawned with `POSIX_SPAWN_CLOEXEC_DEFAULT`** (`process_runner.cc`), or they inherit the daemon's BPF / socket / libusb descriptors.
-32. **Pin GitHub Actions to full commit SHAs** (the signing jobs hold the Developer ID certificate and notary key) and keep `persist-credentials: false` on checkouts. Bump them via Dependabot, not by retagging.
+32. **Pin GitHub Actions to full commit SHAs** and keep `persist-credentials: false` on checkouts. The organization allows only GitHub's own actions, and Dependabot cannot create branches here: bump the SHAs by hand.
 33. **⚠️ A libusb built on macOS 27 / with the macOS 27 SDK segfaults in device enumeration on macOS 15 and 26** (`capi.basics` → `tk_list_devices`), even with `MIN_MACOS=13.3`. Found when CI's xcode-27 job shared the libusb cache with macos-15/26; root cause not yet known. Shipping builds therefore select **Xcode 26** explicitly (`Xcode_26*`, not "newest"), and the libusb cache key includes the SDK + OS version. The `macos-15` DMG smoke job (`tetherkitnext-cli --list`) catches a regression.
 34. **Never persist a device's "kind" (internet vs local link).** A phone that is slow to hand out a lease or whose upstream is down would be remembered as a local device. `LinkAssessment` is recomputed from live facts every poll; addresses applied for local devices are session-only (`AppModel.sessionOnlyAddress`) and must never be written to `networkConfiguration`. Never probe internet reachability to decide it (docs/LOCAL-DEVICES.md).
 35. **"Route all traffic" must follow the router, not the request.** `ConfigureManagedDhcpService(make_primary: true)` reorders services before the lease exists; `ApplyDhcp` demotes the service again when no stable router appears (`DemoteManagedNetworkService`). Keep that pairing in any new DHCP path.
@@ -398,12 +398,13 @@ RNDIS negotiation complete: version 1.0, MTU 1500, device aggregation limit 1580
 45. **Format changed C/C++ lines with clang-format 18 before pushing**: `git clang-format --binary clang-format-18 --extensions c,h,cc,cpp,hpp --diff origin/main` must print no hunks (the Lint workflow blocks otherwise). Don't reformat untouched code. `.clang-format` declares `NamespaceMacros: [TEST_SUITE]` so doctest suites keep their unindented bodies.
 46. **CodeQL must stay on macOS 26 / Xcode 26** until CodeQL supports traced builds on macOS 27 and Swift 6.4; libusb (and, for the Swift job, the C++ library) are built before `init` so only our code is analyzed.
 47. **The daemon reports `.failed` exactly once, then drops the dead session** (the next `sessionStatus` is `.idle`). Every reader of `sessionStatus` in the app must hand a failed status to `AppModel.apply(status:)`, which keeps it as `lastFailure` until the user dismisses it or starts a new session. Classify failures only by the libusb error *name* (`SessionFailureCause`), never by localized wording.
-48. **Sparkle self-update invariants.** (a) `CFBundleVersion` is the Release workflow's run number and Sparkle compares it, so releases must only come from `release.yml` (another workflow's run numbers are unrelated and could go backwards). (b) The public key (`SPARKLE_ED_PUBLIC_KEY` variable) and private key (`SPARKLE_ED_PRIVATE_KEY` secret) must be a pair; the release job proves it with `scripts/verify-sparkle-signature.swift` before publishing. Never skip that step. (c) Copy `Sparkle.framework` with `ditto` and re-sign it inside-out before the app (Downloader.xpc keeps its entitlements). (d) Keep `SUAllowsAutomaticUpdates` off: updates are always user-confirmed. (e) Replacing the app does not restart the daemon; `restartHelperAfterUpdateIfNeeded()` does, only with no session running. (f) The app is dockless most of the time, so `SoftwareUpdater` opts into gentle reminders: scheduled updates Sparkle would show behind other apps go to the gear dot and Settings badge instead. (g) Only Developer ID builds embed the public key (an ad-hoc test build cannot pass Sparkle's signing check).
+48. **Sparkle self-update invariants.** (a) `CFBundleVersion` is `firmar.yml`'s run number and Sparkle compares it, so releases must only come from there, and that workflow must never be recreated or renamed (its count would restart). (b) The public key (`SPARKLE_ED_PUBLIC_KEY` variable) and private key (`SPARKLE_ED_PRIVATE_KEY` secret) must be a pair; `scripts/firmar-actualizacion.swift` proves it before signing. `firmar.yml` carries a copy of that script, and the build job fails if they differ. (c) Copy `Sparkle.framework` with `ditto` and re-sign it inside-out before the app (Downloader.xpc keeps its entitlements). (d) Keep `SUAllowsAutomaticUpdates` off: updates are always user-confirmed. (e) Replacing the app does not restart the daemon; `restartHelperAfterUpdateIfNeeded()` does, only with no session running. (f) The app is dockless most of the time, so `SoftwareUpdater` opts into gentle reminders: scheduled updates Sparkle would show behind other apps go to the gear dot and Settings badge instead. (g) Only Developer ID builds embed the public key (an ad-hoc test build cannot pass Sparkle's signing check).
 49. **Layouts and auto-connect.** (a) `InterfaceStylePreference.migrateIfNeeded` must run first in `AppModel.start()`: "existing install" is measured as "the preferences domain was non-empty before this launch wrote anything", and the decision is stored once (`interfaceStyleDecided`), so a new user who quit mid-setup is not later treated as existing. (b) The layout chooser comes **after** the setup assistant (the daemon must work first). (c) Auto-connect never starts a session while the Mac has Wi-Fi/Ethernet (NWPathMonitor; our `feth*` excluded; unknown = online), fires once per plug-in, treats a running/stopped session as "handled", and needs a stable 10 s offline period before failover. All of it is in `AutoConnectPolicy` (unit-tested); keep the rules there, not in views. (d) The simple window is fixed-size (`SimpleView.windowSize`, title bar included; its content must stay flexible in height); `MainWindowController.applyLayout` remembers the detailed frame across launches. (e) Wanting more options never switches the layout: "All Settings…" opens the settings window (`SettingsWindowController`), whose tabs come from `Pane.settingsWindowPanes` and render through the same `PaneContent` as the detailed sidebar. Add pages to `Pane`/`PaneContent`, never to one layout only. (f) Color rule (`Design`): neutral by default, accent for selection and the main action, green only for "connected", orange/red only for problems. No glows, tinted backgrounds or decorative gradients.
 50. **Never waste shared macOS runners** (section 10). One push used to start ~35 macOS jobs (push + pull_request duplicates, a matrix per workflow, about ten pushes in a day), and a single snapshot job then queued for over half an hour. Keep PRs draft while iterating, batch pushes, test locally, don't re-run macOS jobs for cosmetic changes, and justify any new macOS job.
 51. **Comments state the current why; docs describe the present; nothing secret, personal or generated is committed** (section 11). A comment or doc cleanup is proven comment-only with `scripts/check-comment-only.py` before it is pushed.
 52. **Nothing may cost CPU while only the menu bar item is visible.** A closed main window keeps no SwiftUI tree (`AppModel.showsWindowContent`; ordering a window out does not stop its layout), and background polling follows `PollingPolicy` (1 s with live rates, version check every 10 s, log feed and network every 5 s). Polling every part at 500 ms with the hidden window laid out on every poll cost ~17% CPU on Apple Silicon. Open the window via `MainWindowController.present()` only, which rebuilds the tree first.
 53. **The support card must never become a nag.** Its rules live only in `SupportPrompt` (unit-tested): it appears after the first connected session (or on an updated install), the ✕ or opening the donation page hides it until the app is updated to any other version (patch releases and prereleases included), and the simple layout shows it only right after an update, never over a failure banner. No pop-ups, no badges, no timers. Settings keeps the full donation section regardless.
+54. **Bundle identifiers.** The app is `com.issensoftware.tetherkitnext`, its daemon and Mach service `….helper`, the CLI `….cli`. Releases 1.0 to 1.2 used `com.tetherkitnext.app` / `com.tetherkitnext.helperd` (`HelperConstants.Previous`). The daemon label had to change with the app: a 1.x daemon that is still loaded accepts only the previous app identifier. `PreferencesMigration` copies the settings before anything reads them; the user approves the background component once more. Changing an identifier again needs all of that again, and breaks Sparkle's expectations once self-updating builds exist.
 
 ---
 
@@ -446,63 +447,46 @@ ctest --test-dir build -R common.i18n --output-on-failure
 
 ---
 
-## 9. Release Signing & Self-Update Setup (Maintainer's Mac) — **Open To-Do**
+## 9. Signing and Releases
 
-> **Status: not done yet.** The code for self-update (Sparkle) is in place, but no signing key exists yet, so no build updates itself. An agent running **on the maintainer's Mac** (with Xcode 26, the maintainer's Keychain and an authenticated `gh` CLI) should carry out the steps below when asked to "build, sign and publish". A cloud/Linux agent cannot do this: it needs the Keychain and `codesign`/`notarytool`.
+- Signed releases are made only by `.github/workflows/firmar.yml`. Don't change its name (the organization's rule for who may sign depends on it), its triggers or its signing jobs without the owner's approval. Its text is in Spanish, like the organization template it comes from.
+- Don't use `secrets.*` in any other workflow, and never ask for, read or print certificates, passwords, keys or codes. The Apple secrets already exist in the organization. No `pull_request_target`, no `secrets: inherit`.
+- Its cleanup steps delete the certificate before and after every signature: never remove them, and never install the certificate on a machine.
+- Don't start a signature, merge, or publish a release unless the owner asked for it in that conversation.
+- Before changing any of this, read the organization's private signing guide. Without access to it, ask the owner.
 
-### 9.1 What the Release workflow needs
+### 9.1 How a release is made
 
-| Name | Kind | Required for | Content |
-|---|---|---|---|
-| `MACOS_CERTIFICATE_P12` | secret | stable releases | base64 of the "Developer ID Application" certificate + private key exported as .p12 |
-| `MACOS_CERTIFICATE_PASSWORD` | secret | stable releases | the .p12 export password |
-| `NOTARY_KEY_P8` | secret | stable releases | base64 of an App Store Connect API key (.p8) |
-| `NOTARY_KEY_ID` | secret | stable releases | that key's ID |
-| `NOTARY_ISSUER_ID` | secret | stable releases | App Store Connect issuer ID |
-| `SPARKLE_ED_PRIVATE_KEY` | secret | self-update | Sparkle EdDSA private key (export of `generate_keys -x`) |
-| `SPARKLE_ED_PUBLIC_KEY` | **variable** (not secret) | self-update | the matching public key, base64 |
+1. `VERSION` in `CMakeLists.txt` must match the version's numbers (`1.3.0` for `1.3.0-beta.6`).
+2. Optional: run `firmar.yml` with `solo_compilar` on any branch. It builds and tests, and neither signs nor publishes.
+3. The owner runs **Actions › Firmar release** on `main` with the version. Jobs: `validar` → `compilar-macos` (project code, no secrets) → `firmar-macos` (secrets, no project code) → `release`.
+4. The result is a **draft**. The owner compares its checksums with the run's summary and clicks **Publish release**; that creates the tag. A workflow cannot create tags in this repository.
+5. A version with a suffix is a prerelease. A stable version also gets `TetherKitNext.dmg` (the README's download button) and `appcast.xml` (the update feed); without either, downloads or installed copies break, so the run fails instead.
 
-Secrets live in the protected **`release` environment** (Settings › Environments; the maintainer is a required reviewer, so every release run waits for approval and no other workflow can read them). Check what already exists before creating anything: `gh secret list --env release` and `gh variable list`. **Never overwrite an existing `SPARKLE_ED_*` value** without the maintainer's explicit approval: replacing the key pair strands every installed copy (they would reject all future updates and need a manual download).
+What is specific to this app inside the signing job: the helper and the CLI get explicit identifiers and are checked against the requirement `CodeSigning.swift` enforces; the app is notarized and stapled before it goes into the DMG, because a tethering user may have no internet on first launch; the DMG starts from the built one, to keep its Finder layout.
 
-### 9.2 One-time Sparkle key setup
+### 9.2 Self-update key (Sparkle) — not created yet
 
-1. Get Sparkle's tools from the exact version the app uses (2.10.1, `gui/Package.swift`). Either build the GUI once (`swift build --package-path gui`) and use `gui/.build/artifacts/sparkle/Sparkle/bin/`, or download `Sparkle-2.10.1.tar.xz` from the Sparkle GitHub release.
-2. Create the key pair (stored in the login Keychain; prints the public key):
-   ```bash
-   gui/.build/artifacts/sparkle/Sparkle/bin/generate_keys
-   ```
-   If a key already exists in the Keychain, it prints that one instead: reuse it, do not create another.
-3. Store both in GitHub **without the private key ever appearing in a chat, log, command line or commit**:
-   ```bash
-   umask 077
-   gui/.build/artifacts/sparkle/Sparkle/bin/generate_keys -x "$TMPDIR/sparkle_private_key"
-   gh secret set SPARKLE_ED_PRIVATE_KEY --env release --repo AA-EION/TetherKitNext < "$TMPDIR/sparkle_private_key"
-   rm -P "$TMPDIR/sparkle_private_key"
-   gh variable set SPARKLE_ED_PUBLIC_KEY --repo AA-EION/TetherKitNext --body "<public key printed in step 2>"
-   ```
-4. Remind the maintainer to back up the Keychain item ("Private key for signing Sparkle updates"). Losing it means installed apps can never auto-update again.
+Without it, a prerelease only says that a new version exists, and `firmar.yml` refuses to make a stable release. The owner creates the pair once, on their Mac, with Sparkle's own tool, and stores the private key as the **repository secret** `SPARKLE_ED_PRIVATE_KEY` (with a copy outside GitHub) and the public key as the **repository variable** `SPARKLE_ED_PUBLIC_KEY`:
 
-### 9.3 Publishing a release
+```bash
+swift build --package-path gui
+gui/.build/artifacts/sparkle/Sparkle/bin/generate_keys   # prints the public key; reuses an existing pair
+umask 077
+gui/.build/artifacts/sparkle/Sparkle/bin/generate_keys -x "$TMPDIR/sparkle_private_key"
+gh secret set SPARKLE_ED_PRIVATE_KEY --repo Issen-Software-Group/TetherKitNext < "$TMPDIR/sparkle_private_key"
+rm -P "$TMPDIR/sparkle_private_key"
+gh variable set SPARKLE_ED_PUBLIC_KEY --repo Issen-Software-Group/TetherKitNext --body "<public key>"
+```
 
-1. Bump `VERSION` in `CMakeLists.txt` (the tag must match it) and commit on `main`.
-2. Tag and push: `git tag -a vX.Y.Z -m "TetherKitNext X.Y.Z" && git push origin vX.Y.Z` (a `-beta.N`/`-rc.N` suffix makes a prerelease, which gets no appcast).
-3. The Release workflow builds, signs, notarizes, and for stable tags with the Sparkle key: signs the DMG, verifies it against the key inside the built app (`scripts/verify-sparkle-signature.swift`), and uploads `appcast.xml`, `TetherKitNext-X.Y.Z.dmg` and `TetherKitNext.dmg`.
-4. Verify after publishing:
-   ```bash
-   curl -fsSL https://github.com/AA-EION/TetherKitNext/releases/latest/download/appcast.xml | head -30
-   ```
-   The `<sparkle:version>` must be greater than the previous release's, and the enclosure URL must download.
-5. **Releases come only from `release.yml`** (pitfall 48): `CFBundleVersion` is its run number.
+The private key never appears in a chat, log, command line or commit. Never replace an existing pair: installed copies would reject every later update.
 
-### 9.4 Local signed build (optional, for testing on the Mac)
+### 9.3 Local signed build (optional, on a Mac with an own identity)
 
 ```bash
 export TETHERKITNEXT_SIGN_IDENTITY="Developer ID Application: <Name> (<TEAMID>)"
-export TETHERKITNEXT_SPARKLE_PUBLIC_KEY="<public key>"   # omit to build a check-only app
 ./scripts/build-release.sh
 ```
-
-To test an update end to end, install an older signed build, publish a newer one (or serve a local appcast through `TETHERKITNEXT_SPARKLE_FEED_URL` at build time; it must be https), and use **Check for Updates…**.
 
 ---
 
@@ -515,11 +499,13 @@ GitHub-hosted macOS runners are shared and scarce. GitHub's documented limit is 
 | Trigger | macOS jobs |
 |---|---|
 | Docs-only change (`*.md`, `docs/`, licence, issue templates) | **None** (`ci.yml` `plan` job; CodeQL `paths-ignore`) |
-| Push to a **draft** PR | **Fast set, 2 jobs**: `C++ + feth ABI · macos-26`, `Universal app + DMG`. CodeQL runs its Linux languages only; clang-tidy is skipped |
-| PR **ready for review** (and pushes to it), push to `main`, weekly schedule, manual run | **Full set**: C++ + feth ABI on macos-15/26/15-intel/xcode-27, universal app, Intel/old-macOS DMG install test, macOS 27 GUI, ThreadSanitizer, CodeQL C/C++ + Swift, clang-tidy (when C++ sources changed) |
+| Push to `main` with content that already passed the full set | **None** in `ci.yml` |
+| Manual run with scope `fast` | 2 jobs: `C++ + feth ABI · macos-26`, `Universal app + DMG`. For checking a draft that cannot be built locally |
+| Push to a **draft** PR | **None.** Linux checks only: clang-format and CodeQL for Actions and Python |
+| PR **ready for review** (and pushes to it), push to `main`, manual run | **Full set**: C++ + feth ABI on macos-15/26/15-intel/xcode-27, universal app, Intel/old-macOS DMG install test, macOS 27 GUI, ThreadSanitizer, CodeQL C/C++ + Swift, clang-tidy (when C++ sources changed) |
 | DMG layout scripts changed (`scripts/make-dmg.sh`, `scripts/dmg/`) on a full run | + Finder DMG window check |
 | `ui-snapshots` label, PR leaving draft with GUI changes, or manual run | UI snapshots (macOS 26 + 15) |
-| `v*` tag | Release build (one job) |
+| `firmar.yml`, by hand | Build, then sign (one job each; `solo_compilar` only builds) |
 
 - `push` triggers only on `main`; branches are covered by their PR. **Never** add `push: branches: ["**"]` back: it doubled every run.
 - Concurrency groups use `github.event.pull_request.number || github.ref`, so a new push cancels the previous run of the same PR.

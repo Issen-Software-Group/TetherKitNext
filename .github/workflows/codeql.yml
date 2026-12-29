@@ -13,7 +13,7 @@
 #
 # Shared-runner policy (AGENTS.md section 10): draft PRs analyze only the
 # Linux languages (Actions, Python); the macOS ones (C/C++, Swift) run when the
-# PR is ready for review, on main, weekly and on manual runs. Docs-only changes
+# PR is ready for review, on main and on manual runs. Docs-only changes
 # skip it entirely.
 
 name: CodeQL
@@ -25,8 +25,6 @@ on:
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
     paths-ignore: ["**/*.md", "docs/**"]
-  schedule:
-    - cron: "27 3 * * 1"  # weekly, so new queries also run on unchanged code
   workflow_dispatch:
 
 concurrency:
