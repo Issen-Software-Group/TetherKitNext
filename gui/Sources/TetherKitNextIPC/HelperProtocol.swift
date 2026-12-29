@@ -71,4 +71,8 @@ import Foundation
     /// bundle, so a client cannot use this call to plant an arbitrary root-owned symlink.
     func setCommandLineToolInstalled(authorization: Data, install: Bool,
                                      reply: @escaping @Sendable (String?, Bool) -> Void)
+
+    /// First half of a complete uninstall: stops the session and removes everything of ours that needs root, except
+    /// the app bundle (see `SystemCleanup`). The app then unregisters this daemon. Requires authorization.
+    func prepareUninstall(authorization: Data, reply: @escaping @Sendable (String?, Bool) -> Void)
 }

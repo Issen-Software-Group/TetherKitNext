@@ -32,6 +32,9 @@ public enum HelperConstants {
     /// Location of the CLI inside the app bundle, relative to Contents/.
     public static let commandLineToolBundlePath = "MacOS/tetherkitnext-cli"
 
+    /// Where libtetherkitnext records the interfaces it created (`kRegistryPath` in src/capi/orphan_cleanup.cc).
+    public static let interfaceRegistryPath = "/var/run/tetherkitnext-interfaces"
+
     /// Legacy (pre-SMAppService) installation, removed on first start of the current daemon.
     public enum Legacy {
         public static let label = "com.tetherkit.helper"
@@ -71,7 +74,8 @@ public enum HelperConstants {
     ///   4: SMAppService daemon (new label); adds setCommandLineToolInstalled
     ///   5: privileged calls may carry an empty authorization: a team-signed app has already confirmed the user
     ///      with Touch ID / the login password, and the daemon accepts that for admin users only
-    public static let protocolRevision = 5
+    ///   6: added prepareUninstall
+    public static let protocolRevision = 6
 
     /// Encodes the revision number into the version string.
     ///

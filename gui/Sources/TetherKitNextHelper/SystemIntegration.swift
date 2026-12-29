@@ -38,7 +38,7 @@ enum LegacyHelper {
         }
 
         // bootout sends SIGTERM; the legacy helper stops its session and destroys its feth pair on the way out.
-        _ = run("/bin/launchctl", ["bootout", "system/\(legacy.label)"])
+        _ = Subprocess.run("/bin/launchctl", ["bootout", "system/\(legacy.label)"])
 
         var paths = [legacy.launchDaemonPlistPath, legacy.executablePath]
         let tools = URL(fileURLWithPath: legacy.toolsDirectory)
@@ -56,23 +56,7 @@ enum LegacyHelper {
     /// Stops the daemon of releases 1.0 to 1.2 if launchd still has it loaded. It exits like on any SIGTERM: the
     /// session ends and its interfaces are destroyed. Its plist left with the replaced app, so it does not return.
     static func stopPreviousDaemon() -> Bool {
-        run("/bin/launchctl", ["bootout", "system/\(HelperConstants.Previous.daemonLabel)"]) == 0
-    }
-
-    private static func run(_ executable: String, _ arguments: [String]) -> Int32 {
-        let process = Process()
-        process.executableURL = URL(fileURLWithPath: executable)
-        process.arguments = arguments
-        process.environment = ["PATH": "/usr/bin:/bin:/usr/sbin:/sbin"]
-        process.standardOutput = FileHandle.nullDevice
-        process.standardError = FileHandle.nullDevice
-        do {
-            try process.run()
-            process.waitUntilExit()
-            return process.terminationStatus
-        } catch {
-            return -1
-        }
+        Subprocess.run("/bin/launchctl", ["bootout", "system/\(HelperConstants.Previous.daemonLabel)"]) == 0
     }
 }
 

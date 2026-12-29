@@ -105,8 +105,12 @@ check that it's still on in **Settings**.
 
 ### Uninstalling
 
-In the app, go to **Settings › Background Component › Disable…**, then drag TetherKitNext to the
-Trash.
+In the app, go to **Settings** and click **Uninstall TetherKitNext…** (it's also in the TetherKitNext
+menu). It asks once, then removes the background component, the virtual interface, the terminal
+command, your settings, permissions, caches and reports, and the app itself.
+
+macOS keeps a few records of its own that no app can erase, such as the system log and the list of
+downloaded files. They hold none of your settings. The `.dmg` you downloaded is yours to delete.
 
 ### Upgrading from TetherKit 0.2.0 betas
 

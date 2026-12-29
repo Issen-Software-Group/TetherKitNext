@@ -266,6 +266,14 @@ final class HelperClient: @unchecked Sendable {
         }
     }
 
+    func prepareUninstall(authorization: Data) async throws {
+        try await invokeVoid { proxy, guarded in
+            proxy.prepareUninstall(authorization: authorization) { message, authorizationFailed in
+                Self.finish(message, authorizationFailed, guarded)
+            }
+        }
+    }
+
     func applyNetwork(authorization: Data, interface: String,
                       configuration: NetworkConfiguration) async throws {
         let payload = try JSONEncoder().encode(configuration)

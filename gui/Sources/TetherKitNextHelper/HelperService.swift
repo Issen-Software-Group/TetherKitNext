@@ -217,6 +217,21 @@ final class HelperService: NSObject, TetherKitNextHelperProtocol, @unchecked Sen
         }
     }
 
+    func prepareUninstall(authorization: Data, reply: @escaping @Sendable (String?, Bool) -> Void) {
+        guard authorize(authorization, reply: reply) else { return }
+        lifecycleQueue.async { [weak self] in
+            self?.shutdown()  // destroys the interface; the rest assumes that no session is left
+            self?.networkQueue.async {
+                do {
+                    try SystemCleanup.removeEverything()
+                    reply(nil, false)
+                } catch {
+                    reply(error.localizedDescription, false)
+                }
+            }
+        }
+    }
+
     // MARK: - Shutdown cleanup
 
     /// Called on receiving SIGTERM (`launchctl bootout`).

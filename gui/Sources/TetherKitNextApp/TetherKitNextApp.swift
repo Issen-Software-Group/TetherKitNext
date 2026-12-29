@@ -166,6 +166,11 @@ private struct AppMenuItems: View {
             Task { await model.checkForUpdates() }
         }
         LanguageMenu(model: model)
+        // Also here because the settings do not exist until the setup is finished.
+        Button(L(.uninstallAppButton)) {
+            Task { await model.uninstallApplication() }
+        }
+        .disabled(model.isBusy)
     }
 }
 

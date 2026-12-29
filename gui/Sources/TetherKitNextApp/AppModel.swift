@@ -335,6 +335,7 @@ final class AppModel {
     }
 
     private func refresh() async {
+        guard !isUninstalling else { return }
         // The version check also detects a restarted or replaced daemon. While the daemon is unavailable it runs
         // every poll; while it is available it follows the background spacing.
         if !helperAvailability.isAvailable || claimPollWork(.helperVersion) {
@@ -982,6 +983,52 @@ final class AppModel {
         helperNeedsApproval = false
         commandLineToolState = .current
         await refresh()
+    }
+
+    /// A complete uninstall is under way: nothing polls or connects any more.
+    private(set) var isUninstalling = false
+
+    /// Removes the app and everything it left on this Mac, then quits. Asks first.
+    ///
+    /// Ordered so that a refusal leaves a working app: root's half comes first and is the only one that can refuse (it
+    /// needs the daemon, which needs the app bundle), and the app is deleted almost last. The files that a running app
+    /// writes again are removed by a script after it quits.
+    func uninstallApplication() async {
+        guard !isBusy, ApplicationUninstaller.confirm(sessionRunning: status.runState == .running) else { return }
+        isBusy = true
+        isUninstalling = true
+        defer {
+            isBusy = false
+            isUninstalling = false
+        }
+
+        if helperAvailability.isAvailable {
+            let prepared = await authorized(prompt: L(.authPromptUninstall),
+                                            reason: L(.presenceReasonUninstall)) { [self] authorization in
+                try await client.prepareUninstall(authorization: authorization)
+            }
+            guard prepared else { return }
+        } else if CommandLineToolState.current == .installed {
+            alertMessage = L(.uninstallNeedsComponent)
+            return
+        }
+        if HelperInstaller.status == .enabled || HelperInstaller.status == .requiresApproval {
+            do {
+                try await HelperInstaller.unregister()
+            } catch {
+                alertMessage = error.localizedDescription
+                return
+            }
+            // Returns before launchd has stopped the daemon, which runs from the bundle deleted below.
+            for _ in 0..<20 where HelperInstaller.status == .enabled {
+                try? await Task.sleep(for: .milliseconds(250))
+            }
+        }
+        await ApplicationUninstaller.removeRegistrations()
+        let remaining = await ApplicationUninstaller.removeCopies()
+        if !remaining.isEmpty { ApplicationUninstaller.reportRemaining(remaining) }
+        ApplicationUninstaller.cleanUpAfterExit()
+        NSApp.terminate(nil)
     }
 
     /// Opens System Settings › Login Items (approval card button).

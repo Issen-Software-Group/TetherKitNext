@@ -13,7 +13,7 @@ This section lists changes from the upstream design; the other sections describe
 | Daemon install | `AuthorizationExecuteWithPrivileges` (via `dlsym`) runs the helper with `--install`, which calls `setuid(0)` and runs `install-helper.sh` to copy files into `/Library/PrivilegedHelperTools` + `/Library/LaunchDaemons` | `SMAppService.daemon(plistName: "com.issensoftware.tetherkitnext.helper.plist")`. `launchd` runs `Contents/MacOS/tetherkitnext-helper` **in place** from the signed bundle; the user approves it once in Login Items. No files are copied; `InstallerMode.swift` and `install-helper.sh` are gone |
 | Label / Mach service | `com.tetherkit.helper` | `com.issensoftware.tetherkitnext.helper` (distinct label so it never collides with a still-loaded legacy job). The new daemon boots out and deletes the legacy install on first start, and stops the daemon of releases 1.0 to 1.2, `com.tetherkitnext.helperd` (`LegacyHelper`) |
 | Who may connect | Anyone; security relies only on per-call admin authorization | Team-signed builds: `setCodeSigningRequirement` on both ends (`CodeSigning.swift`, Team ID read from the running binary). Per-call authorization is kept as a second layer. Ad-hoc builds fall back to the authorization-only model |
-| Protocol revision | 3 | 5 (`SMAppService` daemon + `setCommandLineToolInstalled` + Touch ID empty-authorization support) |
+| Protocol revision | 3 | 6 (`SMAppService` daemon + `setCommandLineToolInstalled` + Touch ID empty-authorization support + `prepareUninstall`) |
 | Bundle layout | `Contents/Library/HelperTools/` payload | `MacOS/{TetherKitNext,tetherkitnext-cli,tetherkitnext-helper}`, `Frameworks/{libtetherkitnext.0,libusb-1.0.0}.dylib`, `Library/LaunchDaemons/com.issensoftware.tetherkitnext.helper.plist`, `Resources/Licenses/` |
 | CLI on PATH | Installed separately | Daemon-managed symlink `/usr/local/bin/tetherkitnext-cli` → the CLI inside its own bundle (`CommandLineToolLink`) |
 | Architectures | arm64, Homebrew libusb | Universal (`arm64` + `x86_64`); libusb 1.0.30 built from a hash-pinned tarball (`scripts/build-libusb.sh`) |
@@ -149,7 +149,7 @@ Therefore, the App caches `AuthorizationToken` across operations for up to 5 min
 
 ### 4.6 XPC Protocol Revision
 
-`HelperConstants.protocolRevision` (currently **5**) is incremented whenever `TetherKitNextHelperProtocol` changes and is embedded in the `helperVersion` response so the App can detect version mismatches immediately upon connecting and prompt the user to restart/update the background component.
+`HelperConstants.protocolRevision` (currently **6**) is incremented whenever `TetherKitNextHelperProtocol` changes and is embedded in the `helperVersion` response so the App can detect version mismatches immediately upon connecting and prompt the user to restart/update the background component.
 
 ### 4.7 Swift UI & XPC Client Constraints
 
@@ -277,7 +277,17 @@ swift build --package-path gui
 swift test  --package-path gui     # Runs the TetherKitNextIPC and TetherKitNextUIModel tests
 ```
 
-To uninstall the helper daemon and clean up state from the terminal:
+**Settings › Uninstall TetherKitNext…** removes everything (`AppModel.uninstallApplication`). The order matters:
+
+1. **Daemon** (`SystemCleanup`): session, interfaces from our registry, network services, CLI link, receipts, DHCP leases, root's caches and reports. It is the only step that can refuse (a `sudo tetherkitnext-cli` session is running, or a network service stays), so a refusal leaves a working app.
+2. **Unregister** the daemon, while its plist still exists in the bundle.
+3. **Login item and permissions** (`tccutil reset All`), while the identifier still belongs to an existing app.
+4. **App copies**, current and previous identifiers, on the startup volume; the Finder is asked when macOS refuses.
+5. **The user's files** (`UninstallPlan.userCleanupScript`), by a shell script that waits for the app to quit, because a running app writes its preferences and caches again.
+
+macOS offers no way for an app to erase its own entries in the system log, the download history (quarantine database), the background items database, the Local Network list or the Control Center's list of menu bar apps. `sfltool resetbtm` is not used: it resets the background items of every app. Files of other user accounts on the same Mac are left alone.
+
+To uninstall only the helper daemon and clean up state from the terminal:
 
 ```bash
 sudo ./gui/Scripts/uninstall-helper.sh

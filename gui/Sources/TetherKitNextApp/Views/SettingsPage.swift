@@ -47,6 +47,7 @@ struct SettingsPage: View {
             if model.helperVersionMismatch == nil { backgroundSection }
             donationSection
             aboutSection
+            uninstallSection
         }
         .formStyle(.grouped)
         .frame(maxWidth: Design.Window.contentMaxWidth)
@@ -276,6 +277,23 @@ struct SettingsPage: View {
                 .padding(.top, Design.Spacing.tight)
             }
             .padding(.vertical, 4)
+        }
+    }
+
+    // MARK: Uninstall
+
+    private var uninstallSection: some View {
+        Section {
+            LabeledContent {
+                Button(model.isUninstalling ? L(.uninstallAppProgress) : L(.uninstallAppButton), role: .destructive) {
+                    Task { await model.uninstallApplication() }
+                }
+                .foregroundStyle(.red)
+                .disabled(model.isBusy)
+            } label: {
+                Text(L(.uninstall))
+                Text(L(.uninstallAppHelp))
+            }
         }
     }
 
