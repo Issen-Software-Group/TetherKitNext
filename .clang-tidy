@@ -52,7 +52,7 @@ HeaderFilterRegex: 'tetherkitnext/.*'
 FormatStyle: file
 
 CheckOptions:
-  # Naming conventions (consistent with the "Code Conventions" section of docs/DESIGN.md)
+  # Naming conventions (consistent with the "Code Conventions" section of docs/how-it-works.md)
   - key: readability-identifier-naming.NamespaceCase
     value: lower_case
   - key: readability-identifier-naming.ClassCase

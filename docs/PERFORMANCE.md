@@ -1,6 +1,6 @@
 # Performance Tuning Guide
 
-See [BENCHMARKS.md](BENCHMARKS.md) for measured numbers and [DESIGN.md](DESIGN.md) for architectural rationale.
+See [BENCHMARKS.md](BENCHMARKS.md) for measured numbers and [how-it-works.md](how-it-works.md) for architectural rationale.
 This document focuses strictly on **how to tune**.
 
 ---

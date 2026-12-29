@@ -99,7 +99,7 @@ What we ask of everyone, people and AI agents alike:
    (formatting, Actions and Python analysis, scripts).
 
 The **CI result** check sums up each run and is the one to wait for. On a draft
-PR it passes on the fast set; the full set runs when the PR is marked ready.
+PR it passes without macOS jobs; the full set runs when the PR is marked ready.
 
 ## AI-assisted contributions
 
@@ -117,4 +117,5 @@ responsible for every line in it, as with any other code:
 
 TetherKitNext is MIT-licensed (see [LICENSE](LICENSE) and
 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)). By contributing you agree that your contribution is
-licensed under the same terms.
+licensed under the same terms, and that you have the right to submit it. Third-party code and assets need a
+compatible license and go in THIRD_PARTY_NOTICES.md.

@@ -5,7 +5,8 @@ body:
   - type: markdown
     attributes:
       value: |
-        Thanks for reporting. For a **security** problem, please use the repository's
+        Thanks for reporting. This page is public: leave out personal data and serial numbers. You can write in
+        English or Spanish. For a **security** problem, please use the repository's
         **Security › Report a vulnerability** instead (see SECURITY.md).
   - type: textarea
     id: what

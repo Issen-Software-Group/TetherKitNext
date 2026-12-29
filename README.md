@@ -298,7 +298,7 @@ It can't crash your Mac.
 
 | Guide | Covers |
 |---|---|
-| [Design](docs/DESIGN.md) | How it is made and why |
+| [How it works](docs/how-it-works.md) | How it is made and why |
 | [App architecture](docs/GUI-ARCHITECTURE.md) | The app, its background component and how they talk |
 | [Development](docs/development.md) | Building, environment variables and conventions |
 | [Testing](docs/testing.md) | What is tested, where, and what is not |
