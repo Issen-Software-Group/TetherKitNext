@@ -243,7 +243,9 @@ own trust argument:
   cannot ship.
 * **No silent installs.** Automatic installation is disabled; every update
   needs the user's confirmation in Sparkle's dialog.
-* **Feed.** Served over HTTPS from this repository's latest release. Anyone
+* **Feed.** Served over HTTPS from this repository's releases. For test versions the app
+  chooses the release through GitHub's API and builds the address itself from a
+  validated version, so the response cannot point it to another host. Anyone
   able to publish releases could already ship a signed DMG; the EdDSA key adds
   a second, independent secret on top of the Developer ID certificate.
 * **Dependency.** Pinned with `exact: "2.10.1"`; SwiftPM verifies the binary

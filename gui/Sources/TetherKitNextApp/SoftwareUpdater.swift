@@ -19,6 +19,11 @@ import AppKit
 /// `onScheduledUpdateFound` (the gear dot and the Settings badge, which open this dialog when clicked); Sparkle shows
 /// its own window only when it would get focus anyway (at launch, or for a manual check).
 ///
+/// Channels: a stable app that follows stable versions reads the fixed feed in Info.plist. GitHub offers no fixed
+/// address for test versions, so with the development channel, or in a test version, the feed is taken from the
+/// newest release of the channel (`UpdateChecker`). A test version that follows stable has nothing to install until
+/// the next stable release is published, and then moves to it: Sparkle compares build numbers, which only grow.
+///
 /// Background component: replacing the app does not restart the SMAppService daemon (AGENTS.md pitfall 24),
 /// which keeps running the old binary. Before relaunching, this records that an update was installed; on the
 /// next launch AppModel restarts the daemon once its build differs and no session is running.
@@ -44,18 +49,68 @@ final class SoftwareUpdater {
             controller = nil
             return
         }
-        controller = SPUStandardUpdaterController(startingUpdater: true,
-                                                  updaterDelegate: delegate,
-                                                  userDriverDelegate: userDriverDelegate)
+        let controller = SPUStandardUpdaterController(startingUpdater: false,
+                                                      updaterDelegate: delegate,
+                                                      userDriverDelegate: userDriverDelegate)
+        self.controller = controller
+        Task {
+            // Before Sparkle starts, so its first scheduled check already reads the right feed.
+            if controller.updater.automaticallyChecksForUpdates { _ = await refreshFeed() }
+            startIfNeeded()
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .seconds(12 * 60 * 60))
+                if controller.updater.automaticallyChecksForUpdates { _ = await refreshFeed() }
+            }
+        }
+    }
+
+    private var started = false
+
+    private func startIfNeeded() {
+        guard !started else { return }
+        started = true
+        controller?.startUpdater()
+    }
+
+    /// Points Sparkle at the feed of the channel in use. False when the channel has no release to install yet. If
+    /// GitHub cannot be reached, the previous feed stays and Sparkle reports the network error itself.
+    private func refreshFeed() async -> Bool {
+        guard UpdateChecker.channel == .development || UpdateChecker.isPrerelease else {
+            delegate.feedURL = nil
+            return true
+        }
+        let channel = UpdateChecker.channel
+        do {
+            let release = try await UpdateChecker.fetchLatestRelease(requiringFeed: true)
+            guard channel == UpdateChecker.channel else { return await refreshFeed() }  // changed meanwhile
+            delegate.feedURL = UpdateChecker.feedURL(of: release)?.absoluteString
+            return true
+        } catch UpdateChecker.Failure.noReleases {
+            delegate.feedURL = nil
+            return false
+        } catch {
+            return true
+        }
+    }
+
+    /// Call after the user picked another channel.
+    func channelChanged() async {
+        guard let controller else { return }
+        delegate.feedURL = nil  // never the other channel's feed
+        _ = await refreshFeed()
+        if started { controller.updater.resetUpdateCycle() }
     }
 
     /// Whether this build updates itself. False means the check-only flow is used.
     var isAvailable: Bool { controller != nil }
 
     /// Manual "Check for Updates…": Sparkle shows the result (up to date, an error, or the update dialog with
-    /// release notes).
-    func checkForUpdates() {
+    /// release notes). Returns false, with nothing shown, when the channel has no release to install yet.
+    func checkForUpdates() async -> Bool {
+        guard await refreshFeed() else { return false }
+        startIfNeeded()
         controller?.checkForUpdates(nil)
+        return true
     }
 
     /// Mirrors the "check for updates automatically" setting. Sparkle's scheduled check shows the same
@@ -105,6 +160,13 @@ final class SoftwareUpdater {
     }
 
     private final class Delegate: NSObject, SPUUpdaterDelegate {
+        /// Overrides SUFeedURL when set. Written on the main actor, read by Sparkle on the main thread.
+        nonisolated(unsafe) var feedURL: String?
+
+        nonisolated func feedURLString(for updater: SPUUpdater) -> String? {
+            feedURL
+        }
+
         nonisolated func updaterWillRelaunchApplication(_ updater: SPUUpdater) {
             UserDefaults.standard.set(true, forKey: SoftwareUpdater.restartHelperAfterUpdateKey)
         }

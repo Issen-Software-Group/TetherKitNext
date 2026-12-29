@@ -1,15 +1,15 @@
 #!/usr/bin/env python3
 """Write the Sparkle appcast (update feed) for one release to stdout.
 
-Used by .github/workflows/firmar.yml. The feed holds only the newest stable
-release: it is served as releases/latest/download/appcast.xml, so every
-release replaces it, and Sparkle only needs the newest item.
+Used by .github/workflows/firmar.yml. The feed describes only its own release
+and is attached to it. Stable copies read releases/latest/download/appcast.xml;
+for test versions the app looks up the newest release itself.
 
 Versions come from the built app, never from the tag, so the feed always
 describes exactly what was signed:
   sparkle:version             CFBundleVersion (firmar.yml's run number;
                               Sparkle compares this and it only ever grows)
-  sparkle:shortVersionString  CFBundleShortVersionString (shown to the user)
+  sparkle:shortVersionString  TetherKitNextReleaseVersion (shown to the user)
   sparkle:minimumSystemVersion  LSMinimumSystemVersion
 """
 
@@ -41,7 +41,7 @@ def main() -> int:
     with open(os.path.join(args.app, "Contents", "Info.plist"), "rb") as handle:
         info = plistlib.load(handle)
     build = str(info["CFBundleVersion"])
-    version = str(info["CFBundleShortVersionString"])
+    version = str(info.get("TetherKitNextReleaseVersion", info["CFBundleShortVersionString"]))
     minimum = str(info.get("LSMinimumSystemVersion", "14.0"))
     if not build.isdigit():
         print(f"error: CFBundleVersion {build!r} is not a build number", file=sys.stderr)

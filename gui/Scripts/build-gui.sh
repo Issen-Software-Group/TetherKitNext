@@ -12,6 +12,9 @@
 #   TETHERKITNEXT_SPARKLE_PUBLIC_KEY
 #                             Sparkle EdDSA public key (base64). Set → the app updates itself from
 #                             SUFeedURL; unset → check-only.
+#   TETHERKITNEXT_RELEASE_VERSION
+#                             Full version of a release, with its suffix (1.3.0-beta.6). Unset → the
+#                             app only knows the numbers.
 #   TETHERKITNEXT_SPARKLE_FEED_URL
 #                             appcast URL (default: this repository's latest release asset
 #                             appcast.xml).
@@ -159,6 +162,11 @@ cp "${BIN_DIR}/tetherkitnext-cli" "${CONTENTS}/MacOS/tetherkitnext-cli"
 
 sed -e "s/__TETHERKITNEXT_VERSION__/${VERSION}/g" -e "s/__TETHERKITNEXT_BUILD__/${BUILD_NUMBER}/g" \
   "${GUI_DIR}/Resources/App-Info.plist" > "${CONTENTS}/Info.plist"
+if [[ -n "${TETHERKITNEXT_RELEASE_VERSION:-}" ]]; then
+  [[ "${TETHERKITNEXT_RELEASE_VERSION%%-*}" == "${VERSION}" ]] ||
+    die "TETHERKITNEXT_RELEASE_VERSION ${TETHERKITNEXT_RELEASE_VERSION} does not match ${VERSION}"
+  plutil -insert TetherKitNextReleaseVersion -string "${TETHERKITNEXT_RELEASE_VERSION}" "${CONTENTS}/Info.plist"
+fi
 # Self-update is configured only when a Sparkle public key is supplied (the
 # release workflow does that when it holds the matching private key).
 if [[ -n "${TETHERKITNEXT_SPARKLE_PUBLIC_KEY:-}" ]]; then

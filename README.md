@@ -77,7 +77,7 @@ close to what the cable can carry.
 That's it. Everything TetherKitNext needs lives inside the app. There's nothing else to download
 or install.
 
-> **Test builds (marked "Pre-release")** aren't signed by Apple yet, so macOS will refuse to
+> **Test builds up to 1.3.0-beta.5** aren't signed by Apple, so macOS will refuse to
 > open them the first time. After copying the app to Applications, go to
 > **System Settings › Privacy & Security** and click **Open Anyway**. You can also run this
 > in Terminal instead:
@@ -91,8 +91,12 @@ The download is checked against the project's signing key and Developer ID befor
 replaces the app, and the background component restarts with it (if a connection is active,
 it waits until you disconnect). You can also use **Check for Updates…** in the app menu.
 
-Test builds (pre-releases) and builds without the project's update key only tell you that a
-new version exists and open its download page.
+**Versions to receive**, in **Settings › Updates**, chooses between **Stable** and **Development**
+(test versions, before they are finished). You can go back to **Stable** at any time: you keep the
+test version you have, and update to the next stable one when it comes out.
+
+Builds without the project's update key only tell you that a new version exists and open its
+download page.
 
 Coming from 1.2.0 or earlier, update once by hand: download the new .dmg and replace the app
 in Applications. Your settings are kept, but macOS sees the background component as a new one, so

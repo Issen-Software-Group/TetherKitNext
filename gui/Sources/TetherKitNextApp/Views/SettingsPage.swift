@@ -205,12 +205,19 @@ struct SettingsPage: View {
                                                             updateCheckDisabled = !$0
                                                             SoftwareUpdater.shared.setAutomaticallyChecks($0)
                                                         }))
+            Picker(selection: $model.updateChannel) {
+                Text(L(.updateChannelStable)).tag(UpdateChannel.stable)
+                Text(L(.updateChannelDevelopment)).tag(UpdateChannel.development)
+            } label: {
+                Text(L(.updateChannel))
+                Text(updateChannelHelp)
+            }
             LabeledContent {
                 HStack {
                     if let update = model.availableUpdate {
                         Button(L(.helperUpdateBadge, update.version)) {
                             if SoftwareUpdater.shared.isAvailable {
-                                SoftwareUpdater.shared.checkForUpdates()
+                                Task { await model.checkForUpdates() }
                             } else {
                                 model.updateCheckResult = .updateAvailable(update)
                             }
@@ -224,6 +231,13 @@ struct SettingsPage: View {
             } label: {
                 Text(L(.currentVersion, UpdateChecker.currentVersion ?? "dev"))
             }
+        }
+    }
+
+    private var updateChannelHelp: String {
+        switch model.updateChannel {
+        case .development: return L(.updateChannelDevelopmentHelp)
+        case .stable: return L(UpdateChecker.isPrerelease ? .updateChannelReturnHelp : .updateChannelStableHelp)
         }
     }
 

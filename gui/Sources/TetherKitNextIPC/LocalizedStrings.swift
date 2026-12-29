@@ -166,6 +166,12 @@ public enum L10nKey: String, CaseIterable, Sendable {
     case launchAtLoginFailed
     case settingsUpdatesSection
     case autoCheckUpdates
+    case updateChannel
+    case updateChannelStable
+    case updateChannelDevelopment
+    case updateChannelStableHelp
+    case updateChannelDevelopmentHelp
+    case updateChannelReturnHelp
     case checkNow
     case currentVersion
     case settingsAboutSection
@@ -497,6 +503,12 @@ extension L10nKey {
         case .launchAtLoginFailed: return "Could not change the login item: %@"
         case .settingsUpdatesSection: return "Updates"
         case .autoCheckUpdates: return "Check for updates daily"
+        case .updateChannel: return "Versions to receive"
+        case .updateChannelStable: return "Stable"
+        case .updateChannelDevelopment: return "Development"
+        case .updateChannelStableHelp: return "Only finished versions."
+        case .updateChannelDevelopmentHelp: return "Test versions too, before they are finished. They may have bugs."
+        case .updateChannelReturnHelp: return "You keep this test version until the next stable one comes out, and then update to it."
         case .checkNow: return "Check Now"
         case .currentVersion: return "Current version %@"
         case .settingsAboutSection: return "About"
@@ -815,6 +827,12 @@ extension L10nKey {
         case .launchAtLoginFailed: return "No se pudo cambiar el elemento de inicio de sesión: %@"
         case .settingsUpdatesSection: return "Actualizaciones"
         case .autoCheckUpdates: return "Buscar actualizaciones a diario"
+        case .updateChannel: return "Versiones que recibes"
+        case .updateChannelStable: return "Estables"
+        case .updateChannelDevelopment: return "De desarrollo"
+        case .updateChannelStableHelp: return "Solo versiones terminadas."
+        case .updateChannelDevelopmentHelp: return "También versiones de prueba, antes de estar terminadas. Pueden tener fallos."
+        case .updateChannelReturnHelp: return "Sigues en esta versión de prueba hasta que salga la próxima estable, y entonces pasas a ella."
         case .checkNow: return "Buscar ahora"
         case .currentVersion: return "Versión actual: %@"
         case .settingsAboutSection: return "Acerca de"
@@ -1133,6 +1151,12 @@ extension L10nKey {
         case .launchAtLoginFailed: return "无法更改登录项：%@"
         case .settingsUpdatesSection: return "更新"
         case .autoCheckUpdates: return "每天自动检查更新"
+        case .updateChannel: return "接收的版本"
+        case .updateChannelStable: return "稳定版"
+        case .updateChannelDevelopment: return "开发版"
+        case .updateChannelStableHelp: return "仅接收正式发布的版本。"
+        case .updateChannelDevelopmentHelp: return "同时接收尚未完成的测试版本，可能存在问题。"
+        case .updateChannelReturnHelp: return "在下一个稳定版发布之前，你会继续使用当前测试版本，之后再更新到稳定版。"
         case .checkNow: return "立即检查"
         case .currentVersion: return "当前版本 %@"
         case .settingsAboutSection: return "关于"
@@ -1451,6 +1475,12 @@ extension L10nKey {
         case .launchAtLoginFailed: return "ログイン項目を変更できませんでした: %@"
         case .settingsUpdatesSection: return "アップデート"
         case .autoCheckUpdates: return "毎日アップデートを確認"
+        case .updateChannel: return "受け取るバージョン"
+        case .updateChannelStable: return "安定版"
+        case .updateChannelDevelopment: return "開発版"
+        case .updateChannelStableHelp: return "完成したバージョンのみを受け取ります。"
+        case .updateChannelDevelopmentHelp: return "完成前のテスト版も受け取ります。不具合がある場合があります。"
+        case .updateChannelReturnHelp: return "次の安定版が公開されるまでこのテスト版を使い、公開後に安定版へアップデートします。"
         case .checkNow: return "今すぐ確認"
         case .currentVersion: return "現在のバージョン %@"
         case .settingsAboutSection: return "情報"
@@ -1769,6 +1799,12 @@ extension L10nKey {
         case .launchAtLoginFailed: return "Anmeldeobjekt konnte nicht geändert werden: %@"
         case .settingsUpdatesSection: return "Updates"
         case .autoCheckUpdates: return "Täglich nach Updates suchen"
+        case .updateChannel: return "Versionen erhalten"
+        case .updateChannelStable: return "Stabil"
+        case .updateChannelDevelopment: return "Entwicklung"
+        case .updateChannelStableHelp: return "Nur fertige Versionen."
+        case .updateChannelDevelopmentHelp: return "Auch Testversionen, bevor sie fertig sind. Sie können Fehler enthalten."
+        case .updateChannelReturnHelp: return "Du behältst diese Testversion, bis die nächste stabile Version erscheint, und wechselst dann zu ihr."
         case .checkNow: return "Jetzt prüfen"
         case .currentVersion: return "Aktuelle Version %@"
         case .settingsAboutSection: return "Über"
@@ -2087,6 +2123,12 @@ extension L10nKey {
         case .launchAtLoginFailed: return "로그인 항목을 변경할 수 없습니다: %@"
         case .settingsUpdatesSection: return "업데이트"
         case .autoCheckUpdates: return "매일 업데이트 확인"
+        case .updateChannel: return "받을 버전"
+        case .updateChannelStable: return "안정 버전"
+        case .updateChannelDevelopment: return "개발 버전"
+        case .updateChannelStableHelp: return "완성된 버전만 받습니다."
+        case .updateChannelDevelopmentHelp: return "완성되기 전의 테스트 버전도 받습니다. 오류가 있을 수 있습니다."
+        case .updateChannelReturnHelp: return "다음 안정 버전이 나올 때까지 이 테스트 버전을 사용하고, 나오면 그 버전으로 업데이트합니다."
         case .checkNow: return "지금 확인"
         case .currentVersion: return "현재 버전 %@"
         case .settingsAboutSection: return "정보"

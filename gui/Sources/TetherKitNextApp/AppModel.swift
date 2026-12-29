@@ -1013,7 +1013,9 @@ final class AppModel {
     /// the update; others show the release page.
     func checkForUpdates() async {
         if SoftwareUpdater.shared.isAvailable {
-            SoftwareUpdater.shared.checkForUpdates()
+            if await !SoftwareUpdater.shared.checkForUpdates() {
+                updateCheckResult = .upToDate(current: UpdateChecker.currentVersion ?? "dev")
+            }
             return
         }
         guard let current = UpdateChecker.currentVersion else {
@@ -1047,10 +1049,36 @@ final class AppModel {
             return
         }
 
-        guard let latest = try? await UpdateChecker.fetchLatestRelease() else { return }
+        // Where the hint opens Sparkle, it must be a version Sparkle can install.
+        let channel = UpdateChecker.channel
+        guard let latest = try? await UpdateChecker.fetchLatestRelease(
+            requiringFeed: SoftwareUpdater.shared.isAvailable), channel == UpdateChecker.channel else { return }
         defaults.set(Date(), forKey: Self.updateLastCheckedKey)
         remember(latest)
         availableUpdate = UpdateChecker.isNewer(latest.version, than: current) ? latest : nil
+    }
+
+    /// Which versions the app offers as updates (Settings › Updates).
+    var updateChannel: UpdateChannel {
+        get {
+            access(keyPath: \.updateChannel)
+            return UpdateChecker.channel
+        }
+        set {
+            guard newValue != UpdateChecker.channel else { return }
+            withMutation(keyPath: \.updateChannel) {
+                UserDefaults.standard.set(newValue.rawValue, forKey: UpdateChannel.storageKey)
+            }
+            // The hint belongs to the other channel. Look again at once instead of waiting for the daily check.
+            availableUpdate = nil
+            for key in [Self.updateKnownVersionKey, Self.updateKnownPageKey, Self.updateLastCheckedKey] {
+                UserDefaults.standard.removeObject(forKey: key)
+            }
+            Task {
+                await SoftwareUpdater.shared.channelChanged()
+                await checkForUpdatesQuietly()
+            }
+        }
     }
 
     /// Records the latest version found, so the hint survives a launch that throttling skips.

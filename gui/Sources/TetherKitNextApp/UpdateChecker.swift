@@ -1,13 +1,14 @@
 import Foundation
 import TetherKitNextIPC
+import TetherKitNextUIModel
 
-/// Checks GitHub Releases for a newer version.
+/// Checks GitHub Releases for a newer version in the channel the user follows (stable or development).
 ///
 /// This is the check-only fallback. Release builds update through Sparkle (SoftwareUpdater.swift); builds
 /// without a Sparkle public key (local, ad-hoc, CI) use this instead, which only finds the new version and
 /// links to its release page. In both cases it feeds the "new version" badge in Settings.
 ///
-/// Privacy: only GitHub's public REST API (releases/latest) is requested, with no local machine information.
+/// Privacy: only GitHub's public REST API (the list of releases) is requested, with no local machine information.
 /// The automatic check runs at most once a day and fails silently;
 /// `defaults write com.issensoftware.tetherkitnext updateCheckDisabled -bool YES` turns it off completely.
 enum UpdateChecker {
@@ -35,14 +36,27 @@ enum UpdateChecker {
         }
     }
 
-    /// The current app's version number, from Info.plist (injected by build-gui.sh from CMakeLists).
+    /// The current app's version number, from Info.plist. Releases carry their full version, suffix included
+    /// (`1.3.0-beta.6`), in `TetherKitNextReleaseVersion`; other builds have only the numbers from CMakeLists.
     /// The bare executable of `swift run` has no bundle, so it returns nil and development builds do no checking.
     static var currentVersion: String? {
-        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String
+        let info = Bundle.main.infoDictionary
+        return info?["TetherKitNextReleaseVersion"] as? String ?? info?["CFBundleShortVersionString"] as? String
     }
 
-    /// Gets the latest release. 404 means never released; any other non-200 is treated as a failure.
-    static func fetchLatestRelease() async throws -> Release {
+    /// The channel in use (Settings › Updates).
+    static var channel: UpdateChannel {
+        UpdateChannel.current(stored: UserDefaults.standard.string(forKey: UpdateChannel.storageKey),
+                              runningVersion: currentVersion)
+    }
+
+    /// Whether this is a test version (`1.3.0-beta.6`).
+    static var isPrerelease: Bool {
+        currentVersion.flatMap(ReleaseVersion.init)?.isPrerelease == true
+    }
+
+    /// Gets the newest release of the channel in use. `requiringFeed`: only releases the app can install itself.
+    static func fetchLatestRelease(requiringFeed: Bool = false) async throws -> Release {
         var request = URLRequest(url: endpoint)
         request.timeoutInterval = 10
         request.setValue("application/vnd.github+json", forHTTPHeaderField: "Accept")
@@ -52,26 +66,24 @@ enum UpdateChecker {
         guard http.statusCode != 404 else { throw Failure.noReleases }
         guard http.statusCode == 200 else { throw Failure.badStatus(http.statusCode) }
 
-        let payload = try JSONDecoder().decode(Payload.self, from: data)
-        // The URL is opened with NSWorkspace, so never trust the response to pick the scheme or host (file://,
-        // custom URL schemes, look-alikes).
-        guard let pageURL = URL(string: payload.htmlURL), pageURL.scheme == "https",
-              pageURL.host == "github.com" else { throw Failure.malformedPayload }
-        return Release(version: normalize(payload.tagName), pageURL: pageURL)
+        guard let tag = try ReleaseSelection.newestTag(in: data, channel: channel, requiringFeed: requiringFeed)
+        else { throw Failure.noReleases }
+        // Built here and not read from the response: it is opened with NSWorkspace, and the tag is a plain version.
+        guard let pageURL = projectURL?.appendingPathComponent("releases/tag/\(tag)")
+        else { throw Failure.malformedPayload }
+        return Release(version: normalize(tag), pageURL: pageURL)
     }
 
-    /// Whether candidate is newer than current. Compared segment by segment numerically, with missing and
-    /// non-numeric segments as 0. If it cannot be parsed, "not newer" is better than an update hint for a malformed
-    /// tag.
+    /// The Sparkle feed attached to a release.
+    static func feedURL(of release: Release) -> URL? {
+        projectURL?.appendingPathComponent("releases/download/v\(release.version)/\(ReleaseSelection.feedAsset)")
+    }
+
+    /// Whether candidate is newer than current. False when either cannot be parsed: no hint is better than one
+    /// for a malformed tag.
     static func isNewer(_ candidate: String, than current: String) -> Bool {
-        let lhs = components(of: candidate)
-        let rhs = components(of: current)
-        for index in 0..<max(lhs.count, rhs.count) {
-            let l = index < lhs.count ? lhs[index] : 0
-            let r = index < rhs.count ? rhs[index] : 0
-            if l != r { return l > r }
-        }
-        return false
+        guard let candidate = ReleaseVersion(candidate), let current = ReleaseVersion(current) else { return false }
+        return candidate > current
     }
 
     // MARK: - Implementation
@@ -91,27 +103,13 @@ enum UpdateChecker {
     static var projectURL: URL? { URL(string: "https://github.com/\(repository)") }
 
     private static var endpoint: URL {
-        URL(string: "https://api.github.com/repos/\(repository)/releases/latest")!
+        URL(string: "https://api.github.com/repos/\(repository)/releases?per_page=100")!
     }
 
-    private struct Payload: Decodable {
-        let tagName: String
-        let htmlURL: String
-
-        enum CodingKeys: String, CodingKey {
-            case tagName = "tag_name"
-            case htmlURL = "html_url"
-        }
-    }
-
-    /// Strips the common v/V prefix of a tag.
+    /// Strips the common v prefix of a tag.
     private static func normalize(_ tag: String) -> String {
         var tag = tag
-        if tag.hasPrefix("v") || tag.hasPrefix("V") { tag.removeFirst() }
+        if tag.hasPrefix("v") { tag.removeFirst() }
         return tag
-    }
-
-    private static func components(of version: String) -> [Int] {
-        normalize(version).split(separator: ".").map { Int($0) ?? 0 }
     }
 }

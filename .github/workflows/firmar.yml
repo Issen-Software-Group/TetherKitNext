@@ -31,6 +31,8 @@ concurrency:
 
 env:
   APP_NAME: TetherKitNext
+  # Única rama, además de la principal, desde la que se firma, y solo versiones con sufijo (1.3.0-beta.6).
+  RAMA_DESARROLLO: claude/eloquent-cori-c2lh6q
 
 jobs:
   validar:
@@ -47,8 +49,11 @@ jobs:
           SOLO_COMPILAR: ${{ inputs.solo_compilar }}
         run: |
           set -euo pipefail
-          [ "$SOLO_COMPILAR" = true ] || [ "$GITHUB_REF" = "refs/heads/$RAMA" ] || { echo "::error::Inicia la firma desde $RAMA"; exit 1; }
-          [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$ ]] || { echo "::error::Versión no válida"; exit 1; }
+          [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z]+(\.[0-9A-Za-z]+)*)?$ ]] || { echo "::error::Versión no válida"; exit 1; }
+          if [ "$SOLO_COMPILAR" != true ] && [ "$GITHUB_REF" != "refs/heads/$RAMA" ]; then
+            [ "$GITHUB_REF" = "refs/heads/$RAMA_DESARROLLO" ] && [[ "$VERSION" == *-* ]] ||
+              { echo "::error::Las versiones definitivas se firman desde $RAMA; las de prueba, también desde $RAMA_DESARROLLO"; exit 1; }
+          fi
           if gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/v$VERSION" >/dev/null 2>&1; then
             echo "::error::El tag v$VERSION ya existe; usa otra versión"; exit 1
           fi
@@ -92,6 +97,7 @@ jobs:
         env:
           # Sparkle compara este número, no la versión. Recrear o renombrar este workflow lo reinicia.
           TETHERKITNEXT_BUILD_NUMBER: ${{ github.run_number }}
+          TETHERKITNEXT_RELEASE_VERSION: ${{ inputs.version }}
           TETHERKITNEXT_SPARKLE_PUBLIC_KEY: ${{ vars.SPARKLE_ED_PUBLIC_KEY }}
         run: |
           set -euo pipefail
@@ -418,6 +424,9 @@ jobs:
             # Nombre fijo: el botón de descarga del README usa releases/latest/download/TetherKitNext.dmg.
             cp "plano/$DMG" "plano/$APP_NAME.dmg"
             [ -n "$FIRMA" ] || { echo "::error::Una versión definitiva necesita appcast.xml"; exit 1; }
+          fi
+          # También en las preliminares: quien recibe versiones de desarrollo se actualiza con él.
+          if [ -n "$FIRMA" ]; then
             gh api -X POST "repos/$GH_REPO/releases/generate-notes" -f tag_name="$TAG" \
               -f target_commitish="$GITHUB_SHA" --jq .body > cambios.md
             python3 -I codigo/scripts/make-appcast.py --app "meta/$APP_NAME.app" --dmg "plano/$DMG" \
