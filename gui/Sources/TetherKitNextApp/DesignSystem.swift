@@ -60,7 +60,7 @@ enum Design {
     static let connectedGreen = Color(red: 23 / 255, green: 112 / 255, blue: 47 / 255)
 
     /// The inverse of the window: near-black in light mode, near-white in dark mode. For surfaces that must stand
-    /// out without a hue (the simple view's status panel and its Connect button). `content` goes on top of it.
+    /// out without a hue (the menu bar panel's status block and Connect button). `content` goes on top of it.
     static func inverse(_ scheme: ColorScheme) -> (fill: Color, content: Color, scheme: ColorScheme) {
         scheme == .dark ? (Color(white: 0.9), .black, .light) : (Color(white: 0.16), .white, .dark)
     }

@@ -44,7 +44,7 @@ final class AppModel {
     /// The daemon is registered but the user has not approved it in System Settings › Login Items yet.
     private(set) var helperNeedsApproval = false
     /// `installHelper()` is restarting the daemon, which is briefly unreachable.
-    private var isRestartingHelper = false
+    private(set) var isRestartingHelper = false
     /// State of the `/usr/local/bin/tetherkitnext-cli` link.
     private(set) var commandLineToolState: CommandLineToolState = .current
 
@@ -188,9 +188,9 @@ final class AppModel {
 
     func start() {
         guard pollingTask == nil else { return }
-        // First: whether this install existed before layouts must be measured before anything below writes a
-        // preference (language, window frame, updater state).
-        let existingInstall = decideInterfaceStyle()
+        // First: whether this install was used before must be measured before anything below writes a preference
+        // (language, window frame, updater state).
+        let existingInstall = Self.hadPreferencesBefore()
         recordLaunchForSupportPrompt(existingInstall: existingInstall)
         networkWatcher.start()
         restoreLanguagePreference()
@@ -248,20 +248,6 @@ final class AppModel {
         windowDidDisappear()
     }
 
-    /// Whether the settings window of the simple layout is open (`SettingsWindowController`). It polls at the
-    /// foreground pace like the main window, and presents the app's alerts while it is open.
-    private(set) var isSettingsWindowOpen = false
-
-    func settingsWindowDidOpen() {
-        guard !isSettingsWindowOpen else { return }
-        isSettingsWindowOpen = true
-        Task { await refresh() }
-    }
-
-    func settingsWindowDidClose() {
-        isSettingsWindowOpen = false
-    }
-
     /// The menu bar panel opened: poll at the foreground pace and refresh at once.
     func menuPanelDidAppear() {
         guard !isMenuPanelVisible else { return }
@@ -275,7 +261,7 @@ final class AppModel {
 
     private var pollingContext: PollingPolicy.Context {
         PollingPolicy.Context(
-            windowVisible: isWindowVisible || isSettingsWindowOpen,
+            windowVisible: isWindowVisible,
             menuPanelVisible: isMenuPanelVisible,
             sessionActive: status.runState == .running || status.runState.isTransitional,
             menuBarShowsSpeed: UserDefaults.standard.object(forKey: PreferenceKey.menuBarShowsSpeed) as? Bool
@@ -705,33 +691,10 @@ final class AppModel {
         }
     }
 
-    // MARK: - Layout
-
-    /// The main window's layout; nil until a new user has chosen (the chooser appears right after the setup assistant).
-    private(set) var interfaceStyle: InterfaceStyle?
-    /// The one-time "new: simple view" announcement for updated installs.
-    private(set) var interfaceStyleAnnouncementPending = false
-    @ObservationIgnored private let interfaceStylePreference = InterfaceStylePreference()
-
-    /// Returns whether the app had preferences before this launch (an install that was used before).
-    private func decideInterfaceStyle() -> Bool {
-        let hadPreferences = InterfaceStylePreference.indicatesExistingInstall(
+    /// Whether the app had preferences before this launch (an install that was used before).
+    private static func hadPreferencesBefore() -> Bool {
+        PreferencesMigration.indicatesExistingInstall(
             Bundle.main.bundleIdentifier.flatMap { UserDefaults.standard.persistentDomain(forName: $0) })
-        interfaceStylePreference.migrateIfNeeded(hadPreferencesBefore: hadPreferences)
-        interfaceStyle = interfaceStylePreference.style
-        interfaceStyleAnnouncementPending = interfaceStylePreference.announcementPending
-        return hadPreferences
-    }
-
-    func setInterfaceStyle(_ style: InterfaceStyle) {
-        interfaceStylePreference.style = style
-        interfaceStyle = style
-        dismissInterfaceStyleAnnouncement()
-    }
-
-    func dismissInterfaceStyleAnnouncement() {
-        interfaceStylePreference.announcementPending = false
-        interfaceStyleAnnouncementPending = false
     }
 
     // MARK: - Support card
@@ -1198,8 +1161,6 @@ final class AppModel {
 struct UISnapshotState {
     var helper: HelperAvailability = .available(version: "1.3.0")
     var needsApproval = false
-    var style: InterfaceStyle? = .simple
-    var announcementPending = false
     var devices: [DeviceDescriptor] = []
     var selectedDeviceID: String?
     var status: SessionStatus = .idle
@@ -1220,8 +1181,6 @@ extension AppModel {
     func applySnapshotState(_ state: UISnapshotState) {
         helperAvailability = state.helper
         helperNeedsApproval = state.needsApproval
-        interfaceStyle = state.style
-        interfaceStyleAnnouncementPending = state.announcementPending
         devices = state.devices
         selectedDeviceID = state.selectedDeviceID
         status = state.status

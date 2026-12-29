@@ -13,9 +13,18 @@ public enum PreferencesMigration {
                            defaults: UserDefaults = .standard) -> Bool {
         let current = defaults.persistentDomain(forName: currentDomain) ?? [:]
         guard previousDomain != currentDomain,
-              !InterfaceStylePreference.indicatesExistingInstall(current),
+              !indicatesExistingInstall(current),
               let previous = defaults.persistentDomain(forName: previousDomain), !previous.isEmpty else { return false }
         defaults.setPersistentDomain(previous.merging(current) { _, existing in existing }, forName: currentDomain)
         return true
+    }
+
+    /// Whether a preferences domain shows that the app was used before. Only the app's own keys count: AppKit and
+    /// frameworks write theirs (status item position, window frames, Sparkle's `SU…` state) during the very first
+    /// launch, before this is measured.
+    public static func indicatesExistingInstall(_ domain: [String: Any]?) -> Bool {
+        guard let domain else { return false }
+        let systemPrefixes = ["NS", "Apple", "com.apple.", "SU", "WebKit"]
+        return domain.keys.contains { key in !systemPrefixes.contains(where: key.hasPrefix) }
     }
 }

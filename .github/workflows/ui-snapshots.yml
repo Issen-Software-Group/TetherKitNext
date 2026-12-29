@@ -1,5 +1,5 @@
-# UI snapshots: every screen of both layouts (setup → layout choice → simple or
-# detailed), in light and dark mode, rendered from sample data by the debug
+# UI snapshots: every screen (setup, menu bar panel, main window), in light and
+# dark mode, rendered from sample data by the debug
 # app (`TetherKitNextApp --render-ui-snapshots <dir>`, UISnapshotRenderer.swift).
 # No device, root or background daemon is involved.
 #

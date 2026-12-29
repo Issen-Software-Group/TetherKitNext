@@ -74,7 +74,7 @@ gui/
 │   ├── TetherKitNextUIModel/                  Testable UI logic: sidebar panes, interface traffic sampling
 │   └── TetherKitNextApp/                      SwiftUI application (main window owned by MainWindowController)
 ├── Tests/TetherKitNextIPCTests/               Localization, helper constants, authorization, code signing, rate formatting
-├── Tests/TetherKitNextUIModelTests/           Panes, interface traffic, link assessment, auto-connect policy, interface style, session failure
+├── Tests/TetherKitNextUIModelTests/           Panes, interface traffic, link assessment, auto-connect policy, session failure
 ├── Resources/                                 App-Info.plist, LaunchDaemon plist, AppIcon
 └── Scripts/                                   GUI packaging and helper uninstallation scripts
 ```
@@ -189,14 +189,13 @@ Switching languages in `AppModel.applyLanguage` updates three places atomically:
 
 `HelperInstaller.swift` registers, restarts and removes the daemon with `SMAppService.daemon(plistName: "com.issensoftware.tetherkitnext.helper.plist")` (see Section 0). Restart through `HelperInstaller.reregister()`, which waits for `launchd` to finish the transition (AGENTS.md pitfall 27). The installer based on `AuthorizationExecuteWithPrivileges` and a setuid trampoline was removed in 1.0.
 
-### 4.9b Layouts and auto-connect (`SimpleView.swift`, `LayoutViews.swift`, `AutoConnectPolicy.swift`)
+### 4.9b Menu bar panel, main window and auto-connect (`MenuBarPanel.swift`, `ContentView.swift`, `AutoConnectPolicy.swift`)
 
-- `AppModel.interfaceStyle` (`InterfaceStylePreference`, UIModel) selects the window content: setup assistant → (new installs) `LayoutChooserView` with Simple preselected → `SimpleView` or the sidebar layout. Updated installs are migrated to `.full` and get `LayoutAnnouncementSheet` once.
-- More options never mean another layout: the simple view's gear sheet holds the everyday settings, and **All Settings…** opens `SettingsWindowController`, a separate window whose tabs are every page of the detailed sidebar except the overview (`Pane.settingsWindowPanes`, unit-tested for parity). Both layouts render pages through the same `PaneContent` view, and the app's alerts and helper confirmations are shared modifiers (`appAlerts`, `helperConfirmations`); while the settings window is open it presents the alerts and polls at the foreground pace. It is released on close, like the main window's tree.
-- `LayoutPreview` draws both layouts with shapes (follows dark mode and accent color, no per-language screenshots).
-- `MainWindowController.applyLayout(compact:animate:)` makes the simple window fixed-size and restores the detailed frame (persisted as `MainWindowFullFrame`).
+- **The panel is the simple mode**: device, power button and a status block (speeds, last minute, failures, address hints). **The window has everything else**: setup assistant until the daemon is available, then the sidebar. Its pages render through `PaneContent`.
+- The panel can be the only surface a user ever opens, so it also handles an unfinished setup, and it shows `alertMessage` itself while the window is closed (`AppModel.showsWindowContent`).
+- `MenuBarPanel` keeps a fixed size and drops its content on close; `MenuBarPanelContent` is what the UI snapshots render.
 - Auto-connect: `NetworkPathWatcher` (NWPathMonitor, Wi-Fi/Ethernet only, `feth*` excluded) feeds `AutoConnectPolicy`, evaluated after every poll. See AGENTS.md pitfall 49.
-- Support card (`SupportCard.swift`, `SupportPrompt` in UIModel): a dismissible card at the bottom of the overview, and in the simple layout a one-line link after every update. See AGENTS.md pitfall 53.
+- Support card (`SupportCard.swift`, `SupportPrompt` in UIModel): a dismissible card at the bottom of the overview, and in the menu bar panel a one-line link after every update. See AGENTS.md pitfall 53.
 
 ### 4.10 Updates (`SoftwareUpdater.swift`, `UpdateChecker.swift`)
 

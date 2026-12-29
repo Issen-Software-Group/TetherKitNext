@@ -6,14 +6,14 @@ import Foundation
 /// * The card appears only once the app has proved useful: after the first connected session, or on an install
 ///   that was updated (it was used before).
 /// * The ✕ hides it until the app is updated to any other version (patch releases and prereleases included).
-/// * After an update the card thanks the user for updating; the simple layout shows only this variant.
+/// * After an update the card thanks the user for updating; the menu bar panel shows only this variant.
 /// * Opening the donation page counts as dismissing it for this version.
 ///
 /// Settings always keeps the full donation section, whatever this says.
 public struct SupportPrompt: Equatable, Sendable {
     public enum Appearance: Equatable, Sendable {
         case hidden
-        /// The standing card (detailed layout only).
+        /// The standing card (main window only).
         case standing
         /// Shown after an update to any other version.
         case afterUpdate(version: String)

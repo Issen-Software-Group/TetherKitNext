@@ -41,4 +41,20 @@ final class PreferencesMigrationTests: XCTestCase {
         XCTAssertFalse(PreferencesMigration.run(from: previous, to: current))
         XCTAssertNil(defaults.persistentDomain(forName: current)?["language"])
     }
+
+    func testSystemKeysDoNotMakeAnExistingInstall() {
+        XCTAssertFalse(PreferencesMigration.indicatesExistingInstall(nil))
+        XCTAssertFalse(PreferencesMigration.indicatesExistingInstall([:]))
+        // Written by AppKit and Sparkle during the first launch, before the check runs.
+        XCTAssertFalse(PreferencesMigration.indicatesExistingInstall([
+            "NSStatusItem Preferred Position Item-0": 812,
+            "NSWindow Frame TetherKitNextMainWindow": "0 0 1000 720",
+            "SUHasLaunchedBefore": true,
+            "AppleLanguages": ["en"],
+        ]))
+        XCTAssertTrue(PreferencesMigration.indicatesExistingInstall([
+            "NSStatusItem Visible Item-0": true,
+            "TetherKitNextLanguagePreference": "en",
+        ]))
+    }
 }

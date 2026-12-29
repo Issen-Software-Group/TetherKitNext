@@ -22,27 +22,13 @@ struct ContentView: View {
 
     var body: some View {
         Group {
-            // Setup assistant first; the layout is chosen only once the app works.
             if !model.helperAvailability.isAvailable {
                 OnboardingView(model: model)
-            } else if let style = model.interfaceStyle {
-                switch style {
-                case .simple:
-                    SimpleView(model: model, requestHelperUpdate: requestHelperUpdate)
-                case .full:
-                    mainSplit
-                        .sheet(isPresented: Binding(
-                            get: { model.interfaceStyleAnnouncementPending },
-                            set: { if !$0 { model.dismissInterfaceStyleAnnouncement() } })) {
-                            LayoutAnnouncementSheet(model: model)
-                        }
-                }
             } else {
-                LayoutChooserView(model: model)
+                mainSplit
             }
         }
         .animation(.smooth(duration: 0.25), value: model.helperAvailability)
-        .animation(.smooth(duration: 0.25), value: model.interfaceStyle)
         .onChange(of: advancedToolsEnabled) { _, enabled in
             // Forget an advanced page once the section is hidden, so turning it back on later
             // does not jump straight to it.
@@ -50,8 +36,7 @@ struct ContentView: View {
                 storedPane = Pane.overview.rawValue
             }
         }
-        // While the settings window is open it presents these itself, so one alert never shows twice.
-        .appAlerts(model: model, isPresenter: !model.isSettingsWindowOpen)
+        .appAlerts(model: model)
         .helperConfirmations(model: model, confirmingUninstall: $confirmingHelperUninstall,
                              confirmingUpdate: $confirmingHelperUpdate)
     }
@@ -124,8 +109,7 @@ struct ContentView: View {
     }
 }
 
-/// One page of the app. The detailed layout's sidebar and the simple layout's settings window both render pages
-/// through this view, so the two layouts can never offer different options.
+/// One page of the main window.
 struct PaneContent: View {
     var model: AppModel
     let pane: Pane
@@ -181,10 +165,9 @@ extension AppModel {
 }
 
 extension View {
-    /// The app-wide alerts: a failed operation and the result of a manual update check. Exactly one window may be
-    /// the presenter at a time (`isPresenter`), or both would show the same alert.
-    func appAlerts(model: AppModel, isPresenter: Bool) -> some View {
-        modifier(AppAlerts(model: model, isPresenter: isPresenter))
+    /// The app-wide alerts: a failed operation and the result of a manual update check.
+    func appAlerts(model: AppModel) -> some View {
+        modifier(AppAlerts(model: model))
     }
 
     /// The confirmations for removing or restarting the background component.
@@ -197,19 +180,18 @@ extension View {
 
 private struct AppAlerts: ViewModifier {
     var model: AppModel
-    let isPresenter: Bool
 
     func body(content: Content) -> some View {
         content
             .alert(L(.alertOperationFailed),
-                   isPresented: Binding(get: { isPresenter && model.alertMessage != nil },
+                   isPresented: Binding(get: { model.alertMessage != nil },
                                         set: { if !$0 { model.alertMessage = nil } })) {
                 Button(L(.ok)) { model.alertMessage = nil }
             } message: {
                 Text(model.alertMessage ?? "")
             }
             .alert(L(.updateCheckTitle),
-                   isPresented: Binding(get: { isPresenter && model.updateCheckResult != nil },
+                   isPresented: Binding(get: { model.updateCheckResult != nil },
                                         set: { if !$0 { model.updateCheckResult = nil } })) {
                 if case .updateAvailable(let release) = model.updateCheckResult {
                     Button(L(.openReleasePage)) { NSWorkspace.shared.open(release.pageURL) }

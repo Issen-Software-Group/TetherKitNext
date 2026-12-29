@@ -4,12 +4,12 @@ import SwiftUI
 import TetherKitNextIPC
 import TetherKitNextUIModel
 
-/// Renders every screen of both layouts, in light and dark mode, to PNG files.
+/// Renders every screen, in light and dark mode, to PNG files.
 ///
 ///     TetherKitNextApp --render-ui-snapshots <directory>
 ///
 /// Debug builds only. Used by .github/workflows/ui-snapshots.yml to show the
-/// whole flow (setup → layout choice → simple or detailed) without a device,
+/// whole flow (setup, menu bar panel, main window) without a device,
 /// root or the background daemon: each scene fills a fresh AppModel with
 /// sample data (`UISnapshotState`) and never calls `start()`.
 ///
@@ -122,7 +122,7 @@ enum UISnapshotRenderer {
         window.setFrameOrigin(NSPoint(x: 120, y: 120))
         activate(window)
 
-        // Layout, first data, and entrance animations.
+        // First layout, first data, and entrance animations.
         try? await Task.sleep(for: .milliseconds(1800))
         // A launched-from-shell process is not always frontmost: make sure the
         // window is key, or it is captured with inactive (grey) chrome and tints.
@@ -215,7 +215,8 @@ enum UISnapshotRenderer {
         let start = Date().addingTimeInterval(-90)
         let lines: [(LogLevel, String, String)] = [
             (.info, "control", "Found RNDIS device Google Pixel 8 (18d1:4ee4) on bus 20, address 3"),
-            (.info, "control", "RNDIS negotiation complete: version 1.0, MTU 1500, device aggregation limit 15800 bytes / 10 packets"),
+            (.info, "control", "RNDIS negotiation complete: version 1.0, MTU 1500, "
+                + "device aggregation limit 15800 bytes / 10 packets"),
             (.info, "control", "Created feth4012 (host) / feth4013 (driver)"),
             (.info, "bridge", "Data path running: 4 bulk OUT slots, 8 bulk IN transfers"),
             (.info, "helper", "DHCP lease on feth4012: 10.181.42.17/24, router 10.181.42.1"),
@@ -232,25 +233,19 @@ enum UISnapshotRenderer {
                                            height: Design.Window.defaultHeight)
 
     private static func content(_ model: AppModel) -> AnyView {
-        AnyView(ContentView(model: model)
-            .frame(width: model.interfaceStyle == .simple && model.helperAvailability.isAvailable
-                   ? SimpleView.windowSize.width : nil))
+        AnyView(ContentView(model: model))
     }
 
-    private static func simple(_ id: String, _ title: String, _ note: String,
-                               _ state: UISnapshotState) -> Scene {
-        var state = state
-        state.style = .simple
-        return Scene(id: id, flow: "simple", title: title, note: note, kind: .window,
-                     size: SimpleView.windowSize, state: state, content: content)
+    private static func panel(_ id: String, _ title: String, _ note: String, _ state: UISnapshotState) -> Scene {
+        Scene(id: id, flow: "panel", title: title, note: note, kind: .panel,
+              size: CGSize(width: MenuBarPanel.width, height: MenuBarPanel.controlsHeight + MenuBarPanel.statusHeight),
+              state: state, content: { model in AnyView(MenuBarPanelContent(model: model).ignoresSafeArea()) })
     }
 
-    private static func detailed(_ id: String, _ title: String, _ note: String,
+    private static func mainWindow(_ id: String, _ title: String, _ note: String,
                                  pane: Pane = .overview, advanced: Bool = false,
                                  _ state: UISnapshotState) -> Scene {
-        var state = state
-        state.style = .full
-        return Scene(id: id, flow: "detailed", title: title, note: note, kind: .window,
+        Scene(id: id, flow: "window", title: title, note: note, kind: .window,
                      size: windowSize,
                      preferences: [PreferenceKey.selectedPane: pane.rawValue,
                                    PreferenceKey.advancedToolsEnabled: advanced],
@@ -287,86 +282,62 @@ enum UISnapshotRenderer {
             Scene(id: "01-setup", flow: "start", title: "Setup assistant",
                   note: "First launch: the background component must be enabled before anything else.",
                   kind: .window, size: windowSize,
-                  state: UISnapshotState(helper: .missing(reason: "not registered"), style: nil),
+                  state: UISnapshotState(helper: .missing(reason: "not registered")),
                   content: content),
             Scene(id: "02-setup-approval", flow: "start", title: "Setup: approve in System Settings",
                   note: "Shown when macOS asks the user to allow the background component.",
                   kind: .window, size: windowSize,
-                  state: UISnapshotState(helper: .missing(reason: "approval"), needsApproval: true,
-                                         style: nil),
+                  state: UISnapshotState(helper: .missing(reason: "approval"), needsApproval: true),
                   content: content),
-            Scene(id: "03-choose-layout", flow: "start", title: "Choose your look",
-                  note: "Right after setup, new installs pick a layout; Simple is preselected.",
-                  kind: .window, size: windowSize, state: UISnapshotState(style: nil),
-                  content: content),
-
-            // Simple
-            simple("10-simple-no-device", "No device",
+            // Menu bar panel
+            panel("10-panel-no-device", "No device",
                    "Plug-in hint; the button is dimmed.", UISnapshotState()),
-            simple("11-simple-ready", "Device ready", "One device found: one click to connect.", ready),
-            simple("12-simple-two-devices", "Two devices",
+            panel("11-panel-ready", "Device ready", "One device found: one click to connect.", ready),
+            panel("12-panel-two-devices", "Two devices",
                    "The device chip becomes a menu to pick one.",
                    UISnapshotState(devices: [pixel, galaxy], selectedDeviceID: pixel.id)),
-            simple("13-simple-connecting", "Connecting", "Pulsing ring while the session starts.",
+            panel("13-panel-connecting", "Connecting", "Pulsing ring while the session starts.",
                    UISnapshotState(devices: [pixel], status: session(.starting))),
-            simple("14-simple-connected", "Connected",
+            panel("14-panel-connected", "Connected",
                    "Green button; speeds, last-minute sparkline and session time in the panel.", running),
-            simple("15-simple-local-device", "Local device without an address",
+            panel("15-panel-local-device", "Local device without an address",
                    "A drone controller with no DHCP: one click applies a session-only address.", local),
-            simple("16-simple-failure", "Connection ended",
+            panel("16-panel-failure", "Connection ended",
                    "Plain-language cause with Dismiss; details on hover.", failed),
-            simple("17-simple-auto-connect-waiting", "Auto-connect holding back",
+            panel("17-panel-auto-connect-waiting", "Auto-connect holding back",
                    "A phone is plugged in, but this Mac is on Wi-Fi, so it does not connect by itself.",
                    UISnapshotState(devices: [pixel], autoConnectEnabled: true,
                                    autoConnectWaiting: true)),
-            Scene(id: "18-simple-settings", flow: "simple", title: "Gear: settings sheet",
-                  note: "Layout, auto-connect, language, updates, and a way to all settings.",
-                  kind: .panel, size: CGSize(width: 360, height: 520),
-                  state: UISnapshotState(devices: [pixel], updateVersion: "1.4.0"),
-                  content: { model in
-                      AnyView(SimpleSettingsSheet(model: model, requestHelperUpdate: {}))
-                  }),
-            Scene(id: "18b-simple-all-settings", flow: "simple", title: "All Settings… window",
-                  note: "Every page of the detailed layout as tabs, without leaving the simple layout.",
-                  kind: .panel, size: CGSize(width: 720, height: 640), state: running,
-                  content: { model in AnyView(SettingsWindowRoot(model: model)) }),
-            simple("19-simple-after-update", "After an update",
+            panel("18-panel-needs-setup", "Setup not finished", "Leads to the setup assistant in the window.",
+                  UISnapshotState(helper: .missing(reason: "not registered"))),
+            panel("19-panel-after-update", "After an update",
                    "One dismissible support line, shown after every update.",
                    UISnapshotState(devices: [pixel], support: .afterUpdate(version: "1.3.0"))),
 
-            // Detailed
-            Scene(id: "20-announcement", flow: "detailed", title: "Announcement (updated installs)",
-                  note: "Shown once to users updating from a version without layouts; they keep the detailed view.",
-                  kind: .panel, size: CGSize(width: 520, height: 470),
-                  state: UISnapshotState(style: .full, announcementPending: true),
-                  content: { model in AnyView(LayoutAnnouncementSheet(model: model)) }),
-            detailed("21-detailed-no-device", "Overview: no device", "Waiting for a device.",
+            // Main window
+            mainWindow("21-window-no-device", "Overview: no device", "Waiting for a device.",
                      UISnapshotState()),
-            detailed("22-detailed-ready", "Overview: device ready", "Device found, not connected.", ready),
-            detailed("23-detailed-connected", "Overview: connected",
+            mainWindow("22-window-ready", "Overview: device ready", "Device found, not connected.", ready),
+            mainWindow("23-window-connected", "Overview: connected",
                      "Status, live chart, address.", running),
-            detailed("24-detailed-local-device", "Overview: local device",
+            mainWindow("24-window-local-device", "Overview: local device",
                      "Explains a link without internet and offers a session-only address.", local),
-            detailed("25-detailed-failure", "Overview: connection ended",
+            mainWindow("25-window-failure", "Overview: connection ended",
                      "Failure banner with Dismiss.", failed),
-            detailed("25-detailed-support", "Overview: support card",
+            mainWindow("25-window-support", "Overview: support card",
                      "Small card at the bottom once the app has connected; the ✕ hides it until the next "
                          + "update.",
                      supported),
-            detailed("26-detailed-device", "Device page", "Device choice and advanced options.",
+            mainWindow("26-window-device", "Device page", "Device choice and advanced options.",
                      pane: .device, running),
-            detailed("27-detailed-network", "Network page", "DHCP or static IP, DNS, route all traffic.",
+            mainWindow("27-window-network", "Network page", "DHCP or static IP, DNS, route all traffic.",
                      pane: .network, running),
-            detailed("28-detailed-activity", "Activity page", "Live log.", pane: .activity, running),
-            detailed("29-detailed-settings", "Settings page",
-                     "Background component, layout, general, updates.", pane: .settings, running),
-            detailed("30-detailed-interfaces", "Advanced: Interfaces",
+            mainWindow("28-window-activity", "Activity page", "Live log.", pane: .activity, running),
+            mainWindow("29-window-settings", "Settings page",
+                     "General, updates, background component, uninstall.", pane: .settings, running),
+            mainWindow("30-window-interfaces", "Advanced: Interfaces",
                      "Opt-in advanced tools (shows the runner's own interfaces).",
                      pane: .interfaces, advanced: true, running),
-            Scene(id: "31-menu-bar-panel", flow: "detailed", title: "Menu bar panel",
-                  note: "Same in both layouts: status, speeds, connect/disconnect.",
-                  kind: .panel, size: CGSize(width: 280, height: 330), state: running,
-                  content: { model in AnyView(MenuBarPanel(model: model)) }),
         ]
     }
 }

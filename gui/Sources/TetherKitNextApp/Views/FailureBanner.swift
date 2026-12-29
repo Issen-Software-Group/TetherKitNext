@@ -2,8 +2,8 @@ import SwiftUI
 import TetherKitNextIPC
 import TetherKitNextUIModel
 
-/// The one way a failed session is presented, in the simple view, the status
-/// card and the menu bar panel.
+/// The one way a failed session is presented, in the status card and the menu
+/// bar panel.
 ///
 /// A red symbol marks it as an error; the sentence that says what to do is in
 /// the primary text color (red body text is hard to read and reads as alarm,
@@ -11,13 +11,10 @@ import TetherKitNextUIModel
 /// reports) and Dismiss is always the same bordered button.
 struct FailureBanner: View {
     enum Style {
-        /// Centered column for the simple view.
+        /// Centered column for the menu bar panel.
         case centered
         /// Leading-aligned, for the detailed status card.
         case leading
-        /// Small and without the disclosure (the raw message is a tooltip);
-        /// the menu bar panel has little room.
-        case menuBar
     }
 
     let failure: SessionFailure
@@ -36,29 +33,26 @@ struct FailureBanner: View {
                     .foregroundStyle(.red)
                     .accessibilityHidden(true)
                 Text(failure.cause.headline)
-                    .font(style == .menuBar ? .callout : .body)
+                    .font(style == .centered ? .callout : .body)
                     .foregroundStyle(.primary)
                     .multilineTextAlignment(textAlignment)
                     .fixedSize(horizontal: false, vertical: true)
             }
-            .help(style == .menuBar ? failure.message : "")
 
-            if style != .menuBar {
-                DisclosureGroup(L(.detailsLabel), isExpanded: $showsDetails) {
-                    ScrollView {
-                        Text(failure.message)
-                            .font(.caption.monospaced())
-                            // The simple view's status panel uses primary text only.
-                            .foregroundStyle(style == .centered ? .primary : .secondary)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .textSelection(.enabled)
-                    }
-                    // The simple window is fixed-size, so its expanded details stay short and scroll.
-                    .frame(maxHeight: style == .centered ? 40 : 80)
+            DisclosureGroup(L(.detailsLabel), isExpanded: $showsDetails) {
+                ScrollView {
+                    Text(failure.message)
+                        .font(.caption.monospaced())
+                        // The menu bar panel's status block uses primary text only.
+                        .foregroundStyle(style == .centered ? .primary : .secondary)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .textSelection(.enabled)
                 }
-                .font(.footnote)
-                .frame(maxWidth: style == .centered ? 300 : .infinity)
+                // The panel is small, so its expanded details stay short and scroll.
+                .frame(maxHeight: style == .centered ? 40 : 80)
             }
+            .font(.footnote)
+            .frame(maxWidth: style == .centered ? 300 : .infinity)
 
             Button(L(.dismiss), action: onDismiss)
                 .buttonStyle(.bordered)

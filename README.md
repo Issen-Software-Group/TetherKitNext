@@ -133,25 +133,23 @@ You can also delete it yourself (select it, then **⋯ › Delete Service**).
 TetherKitNext sets up the connection and gets an address automatically (DHCP), so internet works
 right away.
 
-### Two layouts: Simple and Detailed
+### The menu bar and the window
 
-After the first-time setup, you choose how the window looks (you can change it any time in
-Settings, with the gear in the simple view, or with **View › Use Simple/Detailed View**, ⇧⌘L):
+**Click the TetherKitNext icon in the menu bar** for everyday use: your device, one round button to connect, and the
+live speed. If you have several devices, you pick one there, and devices that need an address get a one-click fix.
+The gear opens the settings.
 
-- **Simple** (preselected for new installs): one round button to connect, the device and its
-  status at a glance, live speed, and a gear for the few settings you need. If you have several
-  devices, the device name becomes a menu to pick one. Devices that need an address get a
-  one-click fix right there.
-- **Detailed**: everything, organized in a sidebar (below). Installs updated from an earlier
-  version keep this layout, and are shown the simple one once.
+**The window** has every option, organized in a sidebar (below). Open it from the menu bar panel, or by opening the app
+again. If you can't see the icon, the menu bar may be full or it may be hidden in System Settings; the window works on
+its own.
 
-**Connect automatically** (off by default; Settings or the gear): connects when you plug in a
+**Connect automatically** (off by default; in Settings): connects when you plug in a
 device, **but only if your Mac has no Wi-Fi or Ethernet connection**, so plugging in your phone
 to charge never takes over a Mac that's already online. If Wi-Fi drops while the phone is plugged
 in, it connects after the Mac has been offline for about 10 seconds. It tries once per plug-in:
 after you disconnect, it stays disconnected until you plug the device in again.
 
-The detailed layout's sidebar has five pages:
+The window's sidebar has five pages:
 
 | Page | What's there |
 |---|---|
@@ -159,7 +157,7 @@ The detailed layout's sidebar has five pages:
 | **Device** | Choose which phone to use (if you have several), plus a couple of advanced options |
 | **Network** | Automatic (DHCP) or a manual/static IP, DNS servers, and whether to send *all* traffic through the phone |
 | **Activity** | A live log, useful when something goes wrong |
-| **Settings** | Language, automatic connection, menu bar, start at login, advanced tools, layout, updates, command-line tool, background component |
+| **Settings** | Language, automatic connection, menu bar, start at login, advanced tools, updates, command-line tool, background component |
 
 **Advanced tools (optional).** Turn on *Settings › Show advanced tools* to add an **Advanced**
 section to the sidebar. Its first page, **Interfaces**, lists every network interface on your Mac

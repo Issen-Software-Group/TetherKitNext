@@ -41,7 +41,6 @@ struct SettingsPage: View {
             // sends the user here for that.
             if model.helperVersionMismatch != nil { backgroundSection }
             generalSection
-            layoutSection
             updatesSection
             commandLineSection
             if model.helperVersionMismatch == nil { backgroundSection }
@@ -143,14 +142,6 @@ struct SettingsPage: View {
     }
 
     // MARK: General
-
-    private var layoutSection: some View {
-        Section(L(.settingsLayoutSection)) {
-            LayoutChoiceCards(selection: model.interfaceStyle,
-                              onSelect: { model.setInterfaceStyle($0) }, compact: true)
-                .frame(maxWidth: 420)
-        }
-    }
 
     private var generalSection: some View {
         Section(L(.settingsGeneralSection)) {

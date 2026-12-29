@@ -49,11 +49,11 @@ body:
   - type: dropdown
     id: layout
     attributes:
-      label: Layout
-      options: [Simple, Detailed, "Not sure / setup screen"]
+      label: Where it happens
+      options: [Menu bar panel, Window, Setup, Not sure]
   - type: textarea
     id: log
     attributes:
       label: Log
-      description: Detailed layout › Activity › copy the log (remove anything private).
+      description: Window › Activity › copy the log (remove anything private).
       render: text
