@@ -1,0 +1,444 @@
+# Compila, firma, notariza y deja un release en BORRADOR.
+# El archivo debe llamarse firmar.yml: la organización solo permite que lo inicie la cuenta dueña.
+#
+# Lo propio de TetherKitNext (AGENTS.md, sección 9):
+#   - Se compila con Xcode 26 en macos-26, nunca con el SDK de macOS 27 (AGENTS.md, punto 33).
+#   - La herramienta de consola y el servicio llevan identificadores propios: la app y el servicio se
+#     reconocen entre sí por ellos.
+#   - La app lleva su comprobante de Apple además del DMG: quien la instala suele no tener internet.
+#   - El DMG se parte del que arma la compilación, para conservar el diseño de la ventana.
+#   - Si la app lleva SUPublicEDKey, el DMG se firma también para el actualizador (Sparkle).
+name: Firmar release
+
+on:
+  workflow_dispatch:      # nunca push, pull_request, pull_request_target ni workflow_run
+    inputs:
+      version:
+        description: "Versión, por ejemplo 1.2.0 o 1.2.0-beta.1"
+        required: true
+        type: string
+      solo_compilar:
+        description: "Probar la compilación sin firmar ni publicar"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: firmar-release
+  cancel-in-progress: false
+
+env:
+  APP_NAME: TetherKitNext
+  # Única rama, además de la principal, desde la que se firma, y solo versiones con sufijo (1.3.0-beta.6).
+  RAMA_DESARROLLO: claude/eloquent-cori-c2lh6q
+
+jobs:
+  validar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      tag: ${{ steps.v.outputs.tag }}
+    steps:
+      - id: v
+        env:
+          VERSION: ${{ inputs.version }}
+          RAMA: ${{ github.event.repository.default_branch }}
+          GH_TOKEN: ${{ github.token }}
+          SOLO_COMPILAR: ${{ inputs.solo_compilar }}
+        run: |
+          set -euo pipefail
+          [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z]+(\.[0-9A-Za-z]+)*)?$ ]] || { echo "::error::Versión no válida"; exit 1; }
+          if [ "$SOLO_COMPILAR" != true ] && [ "$GITHUB_REF" != "refs/heads/$RAMA" ]; then
+            [ "$GITHUB_REF" = "refs/heads/$RAMA_DESARROLLO" ] && [[ "$VERSION" == *-* ]] ||
+              { echo "::error::Las versiones definitivas se firman desde $RAMA; las de prueba, también desde $RAMA_DESARROLLO"; exit 1; }
+          fi
+          if gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/v$VERSION" >/dev/null 2>&1; then
+            echo "::error::El tag v$VERSION ya existe; usa otra versión"; exit 1
+          fi
+          echo "tag=v$VERSION" >> "$GITHUB_OUTPUT"
+
+  # ---------- Compilación: sin secretos ----------
+  compilar-macos:
+    needs: validar
+    runs-on: macos-26
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - name: Comprobar la versión y la copia del firmador
+        env:
+          VERSION: ${{ inputs.version }}
+          SOLO_COMPILAR: ${{ inputs.solo_compilar }}
+          CLAVE_PUBLICA: ${{ vars.SPARKLE_ED_PUBLIC_KEY }}
+        run: |
+          set -euo pipefail
+          EN_CODIGO="$(sed -n 's/^  VERSION \([0-9.]*\)$/\1/p' CMakeLists.txt | head -1)"
+          [ "${VERSION%%-*}" = "$EN_CODIGO" ] ||
+            { echo "::error::La versión $VERSION no coincide con CMakeLists.txt ($EN_CODIGO)"; exit 1; }
+          # Una versión definitiva sin clave no se podría actualizar nunca sola.
+          if [ -z "$CLAVE_PUBLICA" ] && [[ "$VERSION" != *-* ]] && [ "$SOLO_COMPILAR" != true ]; then
+            echo "::error::Falta la variable SPARKLE_ED_PUBLIC_KEY"; exit 1
+          fi
+          # firmar-macos no ejecuta scripts del proyecto: lleva una copia de este, que es el que se prueba.
+          sed -n "/^ *cat .*<<'SWIFT'\$/,/^ *SWIFT\$/p" .github/workflows/firmar.yml | sed '1d;$d;s/^          //' |
+            diff - scripts/firmar-actualizacion.swift ||
+            { echo "::error::La copia de firmar-actualizacion.swift en firmar.yml es distinta"; exit 1; }
+      - name: Elegir Xcode 26
+        run: |
+          set -euo pipefail
+          XCODE="$(ls -d /Applications/Xcode_26*.app 2>/dev/null |
+            grep -E '/Xcode_26(\.[0-9]+)*\.app$' | sort -V | tail -1 || true)"
+          [ -n "$XCODE" ] || { echo "::error::Este runner no tiene Xcode 26"; exit 1; }
+          sudo xcode-select -s "$XCODE"
+          xcodebuild -version
+      - name: Compilar y probar
+        env:
+          # Sparkle compara este número, no la versión. Recrear o renombrar este workflow lo reinicia.
+          TETHERKITNEXT_BUILD_NUMBER: ${{ github.run_number }}
+          TETHERKITNEXT_RELEASE_VERSION: ${{ inputs.version }}
+          TETHERKITNEXT_SPARKLE_PUBLIC_KEY: ${{ vars.SPARKLE_ED_PUBLIC_KEY }}
+        run: |
+          set -euo pipefail
+          ./scripts/build-release.sh
+          TETHERKITNEXT_LIB_DIR="$PWD/build-release/lib" swift test --package-path gui
+      - name: Empaquetar
+        run: |
+          set -euo pipefail
+          mkdir -p paquete
+          ditto -c -k --keepParent "dist/$APP_NAME.app" paquete/app.zip
+          cp dist/"$APP_NAME"-*.dmg paquete/base.dmg
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with: { name: sin-firmar-macos, path: paquete/, retention-days: 1, if-no-files-found: error }
+
+  # ---------- Firma de macOS ----------
+  firmar-macos:
+    needs: compilar-macos
+    outputs:
+      firma: ${{ steps.actualizacion.outputs.firma }}
+    if: ${{ !inputs.solo_compilar && github.triggering_actor == github.actor }}   # nadie más puede repetirla
+    runs-on: macos-26
+    timeout-minutes: 90
+    steps:
+      # Va al principio, por si un corte dejó algo, y al final, aunque la firma falle o se cancele.
+      - &limpiar-macos
+        name: Borrar certificado, llavero y archivos de la firma
+        if: ${{ always() }}
+        run: |
+          set -uo pipefail
+          KC="${RUNNER_TEMP:?}/firma.keychain-db"
+          security delete-keychain "$KC" 2>/dev/null || true
+          # Si el archivo ya no existe, el llavero puede seguir en la lista de la máquina.
+          QUEDAN=()
+          while IFS= read -r k; do [ "$k" = "$KC" ] || QUEDAN+=("$k"); done < <(
+            security list-keychains -d user | sed -e 's/^ *"//' -e 's/"$//')
+          if security list-keychains -d user | grep -F "$KC" >/dev/null; then
+            security list-keychains -d user -s ${QUEDAN[@]+"${QUEDAN[@]}"}
+          fi
+          hdiutil detach -force "$RUNNER_TEMP/firma-trabajo/montado" >/dev/null 2>&1 || true
+          rm -rf "$KC" "$RUNNER_TEMP/firma.p12" "$RUNNER_TEMP/firma-trabajo" "$RUNNER_TEMP/notaria.json" \
+            "$RUNNER_TEMP/firmar-actualizacion.swift" entrada salida meta
+          for f in "$KC" "$RUNNER_TEMP/firma.p12" "$RUNNER_TEMP/firma-trabajo" entrada salida meta; do
+            [ ! -e "$f" ] || { echo "::error::No se pudo borrar $f"; exit 1; }
+          done
+          if security list-keychains -d user | grep -F "$KC" >/dev/null; then
+            echo "::error::El llavero temporal sigue registrado en la máquina"; exit 1
+          fi
+          # Solo si lo puso esta firma. Es público: si un corte lo deja, no es un riesgo.
+          if [ -e "$RUNNER_TEMP/firma-g2.puesto" ]; then
+            security delete-certificate -Z "$(cat "$RUNNER_TEMP/firma-g2.puesto")" "$HOME/Library/Keychains/login.keychain-db" ||
+              { echo "::error::No se pudo quitar el certificado intermedio"; exit 1; }
+            rm -f "$RUNNER_TEMP/firma-g2.puesto"
+          fi
+          if security find-identity -v | grep 'Developer ID' >/dev/null; then
+            echo "::warning::Esta máquina tiene instalado un certificado Developer ID ajeno a este workflow. Quítalo."
+          fi
+          echo "Limpio"
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with: { name: sin-firmar-macos, path: entrada }
+
+      - name: Importar el certificado en un llavero temporal
+        env:
+          P12_BASE64: ${{ secrets.MAC_CERT_P12_BASE64 }}
+          P12_PASSWORD: ${{ secrets.MAC_CERT_PASSWORD }}
+        run: |
+          set -euo pipefail
+          umask 077
+          KC="$RUNNER_TEMP/firma.keychain-db"
+          P12="$RUNNER_TEMP/firma.p12"
+          trap 'rm -f "$P12"' EXIT
+          [ -n "$P12_BASE64" ] || { echo "::error::El repositorio no recibe los secretos de la organización"; exit 1; }
+          CLAVE="$(openssl rand -hex 24)"
+          echo "::add-mask::$CLAVE"
+          printf '%s' "$P12_BASE64" | base64 --decode > "$P12"
+          security create-keychain -p "$CLAVE" "$KC"
+          security set-keychain-settings -lut 5400 "$KC"
+          security unlock-keychain -p "$CLAVE" "$KC"
+          security import "$P12" -P "$P12_PASSWORD" -f pkcs12 -k "$KC" \
+            -T /usr/bin/codesign
+          # Intermedio público de Apple. Los Mac de GitHub lo traen; uno recién instalado no, y sin él el certificado no vale.
+          # codesign no lo encuentra en un llavero temporal: va en el de inicio de sesión y se quita al limpiar.
+          G2_SHA=F16CD3C54C7F83CEA4BF1A3E6A0819C8AAA8E4A1528FD144715F350643D2DF3A
+          if ! security find-certificate -a -Z -c "Developer ID Certification Authority" | grep "$G2_SHA" >/dev/null; then
+            G2="$RUNNER_TEMP/firma-g2.cer"
+            curl -fsS --retry 3 https://www.apple.com/certificateauthority/DeveloperIDG2CA.cer -o "$G2"
+            echo "$G2_SHA  $G2" | shasum -a 256 -c - >/dev/null ||
+              { echo "::error::El certificado intermedio de Apple no es el esperado"; exit 1; }
+            echo "$G2_SHA" > "$RUNNER_TEMP/firma-g2.puesto"
+            security import "$G2" -k "$HOME/Library/Keychains/login.keychain-db"
+          fi
+          security set-key-partition-list -S apple-tool:,apple: -s -k "$CLAVE" "$KC" >/dev/null
+          LLAVEROS=("$KC")
+          while IFS= read -r k; do LLAVEROS+=("$k"); done < <(
+            security list-keychains -d user | sed -e 's/^ *"//' -e 's/"$//')
+          security list-keychains -d user -s "${LLAVEROS[@]}"
+          if /usr/bin/openssl pkcs12 -in "$P12" -nokeys -passin env:P12_PASSWORD 2>/dev/null |
+            awk '/^ *issuer/ && /Developer ID Certification Authority/ && !/G2/ {m=1} END {exit !m}'; then
+            echo "::warning::Hay un certificado que no es G2: no sirve para firmar después del 1 de febrero de 2027"
+          fi
+          LISTA="$(security find-identity -v "$KC")"
+          APP_ID="$(awk '/"Developer ID Application:/ && !n++ {print $2}' <<<"$LISTA")"
+          [ -n "$APP_ID" ] || { echo "::error::Falta un Developer ID Application válido"; exit 1; }
+          echo "APP_ID=$APP_ID" >> "$GITHUB_ENV"
+
+      - name: Firmar la app
+        run: |
+          set -euo pipefail
+          TRABAJO="$RUNNER_TEMP/firma-trabajo"
+          KC="$RUNNER_TEMP/firma.keychain-db"   # solo se firma con este llavero
+          mkdir -p "$TRABAJO/app"
+          # Firma primero el código interno y al final la app.
+          SERVICIO=com.issensoftware.tetherkitnext.helper
+          firmar_uno() {   # firmar_uno RUTA [entitlements por defecto]
+            local previos="$TRABAJO/previos.plist" args=(--force --timestamp --options runtime --keychain "$KC" --sign "$APP_ID")
+            # Conserva los permisos que el componente ya traía; si no tenía, usa los indicados.
+            codesign -d --entitlements - --xml "$1" > "$previos" 2>/dev/null || : > "$previos"
+            if [ -s "$previos" ]; then
+              plutil -remove 'com\.apple\.security\.get-task-allow' "$previos" >/dev/null 2>&1 || true
+              args+=(--entitlements "$previos")
+            elif [ -n "${2:-}" ]; then
+              args+=(--entitlements "$2")
+            fi
+            # Un ejecutable suelto toma su nombre de archivo como identificador. Estos dos llevan otro:
+            # TetherKitNextIPC/CodeSigning.swift exige el del servicio.
+            case "$1" in
+              */Contents/MacOS/tetherkitnext-cli) args+=(--identifier com.issensoftware.tetherkitnext.cli) ;;
+              */Contents/MacOS/tetherkitnext-helper) args+=(--identifier "$SERVICIO") ;;
+            esac
+            codesign "${args[@]}" "$1"
+          }
+          firmar_app() {
+            local app="$1" ent="$2" omitir="$TRABAJO/omitir" bundles="$TRABAJO/bundles" plist b exe f tipo
+            : > "$omitir"; : > "$bundles"
+            # Todo directorio con Info.plist y ejecutable es un bundle: app, framework, xpc, appex, systemextension...
+            while IFS= read -r -d '' plist; do
+              exe="$(plutil -extract CFBundleExecutable raw -o - "$plist" 2>/dev/null || true)"
+              [ -n "$exe" ] || continue
+              case "$plist" in
+                */Resources/Info.plist) b="$(dirname "$(dirname "$plist")")"; f="$b/$exe" ;;   # framework con versiones
+                */Contents/Info.plist)  b="$(dirname "$(dirname "$plist")")"; f="$b/Contents/MacOS/$exe" ;;
+                *)                      b="$(dirname "$plist")"; f="$b/$exe" ;;
+              esac
+              [ -f "$f" ] || continue
+              echo "$f" >> "$omitir"
+              [ "$b" = "$app" ] || echo "$b" >> "$bundles"
+            done < <(find "$app" -name Info.plist -print0)
+            # 1) Código suelto: bibliotecas y ejecutables auxiliares
+            while IFS= read -r -d '' f; do
+              tipo="$(file -b "$f")"
+              [[ "$tipo" == *Mach-O* ]] || continue
+              grep -Fxq -- "$f" "$omitir" && continue
+              if [[ "$tipo" == *executable* ]]; then firmar_uno "$f" "$ent"; else firmar_uno "$f"; fi
+            done < <(find "$app/Contents" -type f -print0)
+            # 2) Bundles internos, del más profundo al más externo
+            while IFS= read -r b; do
+              case "$b" in *.app) firmar_uno "$b" "$ent" ;; *) firmar_uno "$b" ;; esac
+            done < <(awk -F/ '{print NF "\t" $0}' "$bundles" | sort -rn | cut -f2-)
+            # 3) La app, con los permisos del proyecto
+            if [ -n "$ent" ]; then
+              codesign --force --timestamp --options runtime --entitlements "$ent" --keychain "$KC" --sign "$APP_ID" "$app"
+            else
+              firmar_uno "$app"
+            fi
+            codesign --verify --deep --strict --verbose=2 "$app"
+          }
+
+          ENT=""
+          [ -f entrada/entitlements.plist ] && ENT="$PWD/entrada/entitlements.plist"
+          ditto -x -k entrada/app.zip "$TRABAJO/app"
+          APP="$TRABAJO/app/$APP_NAME.app"
+          [ -d "$APP" ] || { echo "::error::No existe $APP_NAME.app"; exit 1; }
+          firmar_app "$APP" "$ENT"
+          # La app y el servicio comprueban esto el uno del otro: si no se cumple, no se podrían conectar.
+          EQUIPO="$(codesign -dv "$APP" 2>&1 | sed -n 's/^TeamIdentifier=//p')"
+          cumple() {   # cumple RUTA IDENTIFICADOR
+            codesign --verify --strict -R="anchor apple generic and identifier \"$2\" and certificate leaf[subject.OU] = \"$EQUIPO\"" "$1"
+          }
+          cumple "$APP" "$(plutil -extract CFBundleIdentifier raw -o - "$APP/Contents/Info.plist")"
+          cumple "$APP/Contents/MacOS/tetherkitnext-helper" "$SERVICIO"
+          [ -f "$APP/Contents/Library/LaunchDaemons/$SERVICIO.plist" ] || { echo "::error::Falta el plist del servicio"; exit 1; }
+          ditto -c -k --keepParent "$APP" "$TRABAJO/notaria.zip"
+
+      # Antes de meterla en el DMG: así el comprobante viaja con la app y el primer arranque no necesita internet.
+      - name: Notarizar la app
+        env:
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_APP_PASSWORD: ${{ secrets.APPLE_APP_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          set -euo pipefail
+          AUTH=(--apple-id "$APPLE_ID" --password "$APPLE_APP_PASSWORD" --team-id "$APPLE_TEAM_ID")
+          R="$RUNNER_TEMP/notaria.json"
+          xcrun notarytool submit "$RUNNER_TEMP/firma-trabajo/notaria.zip" "${AUTH[@]}" --wait --timeout 30m --output-format json > "$R" || true
+          cat "$R"; echo
+          ID="$(plutil -extract id raw -o - "$R")"
+          ESTADO="$(plutil -extract status raw -o - "$R")"
+          xcrun notarytool log "$ID" "${AUTH[@]}" || true
+          [ "$ESTADO" = Accepted ] || { echo "::error::Notarización: $ESTADO"; exit 1; }
+          xcrun stapler staple "$RUNNER_TEMP/firma-trabajo/app/$APP_NAME.app"
+          xcrun stapler validate "$RUNNER_TEMP/firma-trabajo/app/$APP_NAME.app"
+
+      - name: Armar y firmar el DMG
+        run: |
+          set -euo pipefail
+          TRABAJO="$RUNNER_TEMP/firma-trabajo"
+          MONTADO="$TRABAJO/montado"
+          mkdir -p salida "$MONTADO" "meta/$APP_NAME.app/Contents"
+          # El DMG de la compilación trae la ventana ya dispuesta. Solo se cambia la app por la firmada.
+          hdiutil convert entrada/base.dmg -format UDRW -o "$TRABAJO/rw.dmg"
+          hdiutil attach "$TRABAJO/rw.dmg" -readwrite -nobrowse -noautoopen -owners off -mountpoint "$MONTADO"
+          mv "$MONTADO/$APP_NAME.app" "$TRABAJO/sin-firmar.app"
+          ditto "$TRABAJO/app/$APP_NAME.app" "$MONTADO/$APP_NAME.app"
+          codesign --verify --deep --strict "$MONTADO/$APP_NAME.app"
+          xcrun stapler validate "$MONTADO/$APP_NAME.app"
+          sync
+          hdiutil detach "$MONTADO" || { sleep 5; hdiutil detach -force "$MONTADO"; }
+          hdiutil convert "$TRABAJO/rw.dmg" -format UDZO -imagekey zlib-level=9 -o "salida/$APP_NAME.dmg"
+          codesign --force --timestamp --keychain "$RUNNER_TEMP/firma.keychain-db" --sign "$APP_ID" "salida/$APP_NAME.dmg"
+          cp "$TRABAJO/app/$APP_NAME.app/Contents/Info.plist" "meta/$APP_NAME.app/Contents/Info.plist"
+
+      - name: Notarizar el DMG
+        env:
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_APP_PASSWORD: ${{ secrets.APPLE_APP_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          set -euo pipefail
+          AUTH=(--apple-id "$APPLE_ID" --password "$APPLE_APP_PASSWORD" --team-id "$APPLE_TEAM_ID")
+          R="$RUNNER_TEMP/notaria.json"
+          xcrun notarytool submit "salida/$APP_NAME.dmg" "${AUTH[@]}" --wait --timeout 30m --output-format json > "$R" || true
+          cat "$R"; echo
+          ID="$(plutil -extract id raw -o - "$R")"
+          ESTADO="$(plutil -extract status raw -o - "$R")"
+          xcrun notarytool log "$ID" "${AUTH[@]}" || true
+          [ "$ESTADO" = Accepted ] || { echo "::error::Notarización: $ESTADO"; exit 1; }
+          xcrun stapler staple "salida/$APP_NAME.dmg"
+          xcrun stapler validate "salida/$APP_NAME.dmg"
+          # Lo que decidirá el Mac de quien lo descargue.
+          spctl --assess --type open --context context:primary-signature --verbose=2 "salida/$APP_NAME.dmg"
+          spctl --assess --type execute --verbose=2 "$RUNNER_TEMP/firma-trabajo/app/$APP_NAME.app"
+
+      # Después de adjuntar el comprobante, que cambia el DMG. La clave solo se lee en este paso.
+      - name: Firmar el DMG para el actualizador
+        id: actualizacion
+        env:
+          CLAVE_ACTUALIZACIONES: ${{ secrets.SPARKLE_ED_PRIVATE_KEY }}
+        run: |
+          set -euo pipefail
+          APP="$RUNNER_TEMP/firma-trabajo/app/$APP_NAME.app"
+          if ! plutil -extract SUPublicEDKey raw -o - "$APP/Contents/Info.plist" >/dev/null 2>&1; then
+            echo "::warning::La app no lleva SUPublicEDKey: esta versión no se actualiza sola"; exit 0
+          fi
+          [ -n "$CLAVE_ACTUALIZACIONES" ] || { echo "::error::Falta el secreto SPARKLE_ED_PRIVATE_KEY"; exit 1; }
+          # Copia de scripts/firmar-actualizacion.swift. Si cambia uno, cambia el otro: la compilación los compara.
+          cat > "$RUNNER_TEMP/firmar-actualizacion.swift" <<'SWIFT'
+          // Firma un DMG para el actualizador y escribe la firma en la salida. Usa solo lo que trae macOS.
+          //   CLAVE_ACTUALIZACIONES=… swift scripts/firmar-actualizacion.swift MiApp.app MiApp.dmg
+          // La clave es una semilla Ed25519 de 32 bytes en base64. Se comprueba contra la pública que lleva la app: si no
+          // fueran pareja, todos los Mac rechazarían la actualización.
+          import CryptoKit
+          import Foundation
+
+          func fail(_ text: String) -> Never {
+              FileHandle.standardError.write(Data("ERROR: \(text)\n".utf8))
+              exit(1)
+          }
+
+          guard CommandLine.arguments.count == 3 else { fail("Uso: firmar-actualizacion.swift MiApp.app MiApp.dmg") }
+          let (app, dmg) = (CommandLine.arguments[1], CommandLine.arguments[2])
+          guard let text = ProcessInfo.processInfo.environment["CLAVE_ACTUALIZACIONES"],
+                let seed = Data(base64Encoded: text.trimmingCharacters(in: .whitespacesAndNewlines)),
+                let key = try? Curve25519.Signing.PrivateKey(rawRepresentation: seed) else { fail("Falta la clave privada o no es válida") }
+          guard let info = NSDictionary(contentsOfFile: app + "/Contents/Info.plist"), let shipped = info["SUPublicEDKey"] as? String else { fail("La app no lleva SUPublicEDKey") }
+          guard Data(base64Encoded: shipped) == key.publicKey.rawRepresentation else { fail("La clave privada no es pareja de la que lleva la app") }
+          guard let data = FileManager.default.contents(atPath: dmg), let signature = try? key.signature(for: data) else { fail("No se pudo firmar \(dmg)") }
+          print(signature.base64EncodedString())
+          SWIFT
+          FIRMA="$(swift "$RUNNER_TEMP/firmar-actualizacion.swift" "$APP" "salida/$APP_NAME.dmg")"
+          echo "firma=$FIRMA" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with: { name: final-macos, path: salida/, retention-days: 1, if-no-files-found: error }
+      # Solo el Info.plist, para que «release» escriba appcast.xml con los números de la app firmada.
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with: { name: meta-macos, path: meta/, retention-days: 1, if-no-files-found: error }
+
+      - *limpiar-macos
+
+  # ---------- Release en borrador: sin secretos de firma ----------
+  release:
+    needs: [validar, firmar-macos]
+    if: ${{ !inputs.solo_compilar && github.triggering_actor == github.actor }}   # nadie más puede repetirla
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with: { name: final-macos, path: final }
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with: { name: meta-macos, path: meta }
+      # Para la plantilla de las notas y el script que escribe appcast.xml.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { path: codigo, persist-credentials: false }
+      - name: Crear el borrador
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ needs.validar.outputs.tag }}
+          FIRMA: ${{ needs.firmar-macos.outputs.firma }}
+        run: |
+          set -euo pipefail
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "::error::Ya existe un release o borrador $TAG. Bórralo o usa otra versión."; exit 1
+          fi
+          mkdir plano
+          DMG="$APP_NAME-${TAG#v}.dmg"
+          cp "final/$APP_NAME.dmg" "plano/$DMG"
+          OPC=()
+          if [[ "$TAG" == *-* ]]; then
+            OPC+=(--prerelease)   # 1.2.0-beta.1 siempre es preliminar
+          else
+            # Nombre fijo: el botón de descarga del README usa releases/latest/download/TetherKitNext.dmg.
+            cp "plano/$DMG" "plano/$APP_NAME.dmg"
+            [ -n "$FIRMA" ] || { echo "::error::Una versión definitiva necesita appcast.xml"; exit 1; }
+          fi
+          # También en las preliminares: quien recibe versiones de desarrollo se actualiza con él.
+          if [ -n "$FIRMA" ]; then
+            gh api -X POST "repos/$GH_REPO/releases/generate-notes" -f tag_name="$TAG" \
+              -f target_commitish="$GITHUB_SHA" --jq .body > cambios.md
+            python3 -I codigo/scripts/make-appcast.py --app "meta/$APP_NAME.app" --dmg "plano/$DMG" \
+              --signature "$FIRMA" --notes cambios.md \
+              --download-url "https://github.com/$GH_REPO/releases/download/$TAG/$DMG" \
+              --release-url "https://github.com/$GH_REPO/releases/tag/$TAG" > plano/appcast.xml
+          fi
+          (cd plano && sha256sum -- * > ../SHA256SUMS.txt && mv ../SHA256SUMS.txt .)
+          SUMA="$(sha256sum "plano/$DMG" | cut -d' ' -f1)"
+          sed -e "s/{{DMG_NAME}}/$DMG/g" -e "s/{{SHA256}}/$SUMA/g" -e "s/{{TAG}}/$TAG/g" \
+            codigo/.github/RELEASE_TEMPLATE.md > notas.md
+          # Un borrador no crea el tag: lo crea la cuenta dueña al pulsar "Publish release".
+          gh release create "$TAG" plano/* --draft --target "$GITHUB_SHA" --title "$APP_NAME $TAG" \
+            --notes-file notas.md --generate-notes "${OPC[@]}"
+          { echo "Borrador creado. Revísalo en Releases y pulsa Publish release."; echo; echo '```'; cat plano/SHA256SUMS.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
