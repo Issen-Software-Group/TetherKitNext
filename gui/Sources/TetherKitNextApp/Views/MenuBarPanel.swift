@@ -226,8 +226,7 @@ struct MenuBarPanelContent: View {
         }
         .padding(.horizontal, Design.Spacing.medium)
         .padding(.vertical, Design.Spacing.gutter)
-        .frame(maxWidth: .infinity, minHeight: MenuBarPanel.statusHeight)
-        .fixedSize(horizontal: false, vertical: true)
+        .frame(maxWidth: .infinity, minHeight: MenuBarPanel.statusHeight, maxHeight: .infinity)
         // Square on top; the panel itself rounds the bottom corners.
         .background { Rectangle().fill(style.fill).ignoresSafeArea(edges: .bottom) }
         .environment(\.colorScheme, style.scheme)
