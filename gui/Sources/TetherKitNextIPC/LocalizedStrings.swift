@@ -281,7 +281,6 @@ public enum L10nKey: String, CaseIterable, Sendable {
     case notEffective
     case noAddressYet
     case transferPaused
-    case pendingDevice
     case noRNDISDeviceDetected
     case interfaceLabel
     case connectDisabledHint
@@ -306,8 +305,6 @@ public enum L10nKey: String, CaseIterable, Sendable {
     case autoConnectWaiting
     case powerButtonLabel
     case throughputSectionTitle
-    case throughputDownstream
-    case throughputUpstream
     case throughputDownstreamFPS
     case throughputUpstreamFPS
     case chartTime
@@ -614,7 +611,6 @@ extension L10nKey {
         case .notEffective: return "Not in effect"
         case .noAddressYet: return "%@ has no IP address yet. Pick a configuration and press Apply."
         case .transferPaused: return "Transfer paused"
-        case .pendingDevice: return "Ready to connect: %@"
         case .noRNDISDeviceDetected: return "No phone or device found. Connect it with a data cable and turn on USB tethering on the phone."
         case .interfaceLabel: return "Interface"
         case .connectDisabledHint: return "Connect a device with USB tethering switched on first"
@@ -639,8 +635,6 @@ extension L10nKey {
         case .autoConnectWaiting: return "Not connecting automatically: this Mac is already on Wi-Fi or Ethernet."
         case .powerButtonLabel: return "Connection"
         case .throughputSectionTitle: return "Throughput"
-        case .throughputDownstream: return "Down (device → Mac)"
-        case .throughputUpstream: return "Up (Mac → device)"
         case .throughputDownstreamFPS: return "Down frame rate"
         case .throughputUpstreamFPS: return "Up frame rate"
         case .chartTime: return "Time"
@@ -934,7 +928,6 @@ extension L10nKey {
         case .notEffective: return "Sin efecto"
         case .noAddressYet: return "%@ aún no tiene dirección IP. Selecciona una configuración y pulsa Aplicar."
         case .transferPaused: return "Transferencia en pausa"
-        case .pendingDevice: return "Listo para conectar: %@"
         case .noRNDISDeviceDetected: return "No se encontró ningún teléfono o dispositivo. Conéctalo con un cable de datos y activa la «Conexión compartida por USB» en el teléfono."
         case .interfaceLabel: return "Interfaz"
         case .connectDisabledHint: return "Conecta primero un dispositivo con la conexión compartida por USB activada"
@@ -959,8 +952,6 @@ extension L10nKey {
         case .autoConnectWaiting: return "No se conecta automáticamente: este Mac ya tiene Wi-Fi o Ethernet."
         case .powerButtonLabel: return "Conexión"
         case .throughputSectionTitle: return "Rendimiento"
-        case .throughputDownstream: return "Bajada (dispositivo → Mac)"
-        case .throughputUpstream: return "Subida (Mac → dispositivo)"
         case .throughputDownstreamFPS: return "Tasa de tramas de bajada"
         case .throughputUpstreamFPS: return "Tasa de tramas de subida"
         case .chartTime: return "Tiempo"
@@ -1254,7 +1245,6 @@ extension L10nKey {
         case .notEffective: return "未生效"
         case .noAddressYet: return "%@ 目前没有 IP 地址。选择上网方式后点「应用」。"
         case .transferPaused: return "已暂停搬运"
-        case .pendingDevice: return "待连接：%@"
         case .noRNDISDeviceDetected: return "没有找到手机或设备。请用数据线连接，并在手机上打开「USB 网络共享」。"
         case .interfaceLabel: return "网卡"
         case .connectDisabledHint: return "先连接一台开启了 USB 网络共享的设备"
@@ -1279,8 +1269,6 @@ extension L10nKey {
         case .autoConnectWaiting: return "未自动连接：本 Mac 已连接 Wi-Fi 或以太网。"
         case .powerButtonLabel: return "连接"
         case .throughputSectionTitle: return "吞吐"
-        case .throughputDownstream: return "下行（设备 → 本机）"
-        case .throughputUpstream: return "上行（本机 → 设备）"
         case .throughputDownstreamFPS: return "下行帧率"
         case .throughputUpstreamFPS: return "上行帧率"
         case .chartTime: return "时间"
@@ -1574,7 +1562,6 @@ extension L10nKey {
         case .notEffective: return "無効"
         case .noAddressYet: return "%@ にはまだ IP アドレスがありません。設定を選択して「適用」をクリックしてください。"
         case .transferPaused: return "転送一時停止中"
-        case .pendingDevice: return "接続待機中: %@"
         case .noRNDISDeviceDetected: return "スマホやデバイスが見つかりません。データ通信対応ケーブルで接続し、スマホで「USB テザリング」をオンにしてください。"
         case .interfaceLabel: return "インターフェース"
         case .connectDisabledHint: return "先に USB テザリングをオンにしたデバイスを接続してください"
@@ -1599,8 +1586,6 @@ extension L10nKey {
         case .autoConnectWaiting: return "自動接続していません：この Mac はすでに Wi-Fi または Ethernet に接続しています。"
         case .powerButtonLabel: return "接続"
         case .throughputSectionTitle: return "スループット"
-        case .throughputDownstream: return "下り (デバイス → Mac)"
-        case .throughputUpstream: return "上り (Mac → デバイス)"
         case .throughputDownstreamFPS: return "下りフレームレート"
         case .throughputUpstreamFPS: return "上りフレームレート"
         case .chartTime: return "時間"
@@ -1894,7 +1879,6 @@ extension L10nKey {
         case .notEffective: return "Nicht aktiv"
         case .noAddressYet: return "%@ hat noch keine IP-Adresse. Konfiguration wählen und auf Anwenden klicken."
         case .transferPaused: return "Übertragung pausiert"
-        case .pendingDevice: return "Bereit zum Verbinden: %@"
         case .noRNDISDeviceDetected: return "Kein Telefon oder Gerät gefunden. Mit einem Datenkabel verbinden und „USB-Tethering“ am Telefon aktivieren."
         case .interfaceLabel: return "Schnittstelle"
         case .connectDisabledHint: return "Verbinden Sie zuerst ein Gerät mit aktivem USB-Tethering"
@@ -1919,8 +1903,6 @@ extension L10nKey {
         case .autoConnectWaiting: return "Keine automatische Verbindung: Dieser Mac ist bereits über WLAN oder Ethernet verbunden."
         case .powerButtonLabel: return "Verbindung"
         case .throughputSectionTitle: return "Durchsatz"
-        case .throughputDownstream: return "Down (Gerät → Mac)"
-        case .throughputUpstream: return "Up (Mac → Gerät)"
         case .throughputDownstreamFPS: return "Down-Framerate"
         case .throughputUpstreamFPS: return "Up-Framerate"
         case .chartTime: return "Zeit"
@@ -2214,7 +2196,6 @@ extension L10nKey {
         case .notEffective: return "적용되지 않음"
         case .noAddressYet: return "%@에 아직 IP 주소가 없습니다. 구성을 선택하고 적용을 누르십시오."
         case .transferPaused: return "전송 일시 중지됨"
-        case .pendingDevice: return "연결 준비됨: %@"
         case .noRNDISDeviceDetected: return "휴대폰 또는 장치를 찾을 수 없습니다. 데이터 케이블로 연결하고 휴대폰에서 \"USB 테더링\"을 켜십시오."
         case .interfaceLabel: return "인터페이스"
         case .connectDisabledHint: return "먼저 USB 테더링이 켜진 장치를 연결하십시오"
@@ -2239,8 +2220,6 @@ extension L10nKey {
         case .autoConnectWaiting: return "자동으로 연결하지 않음: 이 Mac은 이미 Wi-Fi 또는 이더넷에 연결되어 있습니다."
         case .powerButtonLabel: return "연결"
         case .throughputSectionTitle: return "처리량"
-        case .throughputDownstream: return "다운로드 (장치 → Mac)"
-        case .throughputUpstream: return "업로드 (Mac → 장치)"
         case .throughputDownstreamFPS: return "다운로드 프레임 레이트"
         case .throughputUpstreamFPS: return "업로드 프레임 레이트"
         case .chartTime: return "시간"

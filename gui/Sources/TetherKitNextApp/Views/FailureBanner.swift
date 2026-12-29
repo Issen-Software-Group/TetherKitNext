@@ -13,7 +13,7 @@ struct FailureBanner: View {
     enum Style {
         /// Centered column for the menu bar panel.
         case centered
-        /// Leading-aligned, for the detailed status card.
+        /// Leading-aligned, for the overview's status card.
         case leading
     }
 
@@ -43,8 +43,8 @@ struct FailureBanner: View {
                 ScrollView {
                     Text(failure.message)
                         .font(.caption.monospaced())
-                        // The menu bar panel's status block uses primary text only.
-                        .foregroundStyle(style == .centered ? .primary : .secondary)
+                        // Primary, because the banner always sits on the inverse color.
+                        .foregroundStyle(.primary)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .textSelection(.enabled)
                 }

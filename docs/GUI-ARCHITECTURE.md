@@ -17,7 +17,7 @@ This section lists changes from the upstream design; the other sections describe
 | Bundle layout | `Contents/Library/HelperTools/` payload | `MacOS/{TetherKitNext,tetherkitnext-cli,tetherkitnext-helper}`, `Frameworks/{libtetherkitnext.0,libusb-1.0.0}.dylib`, `Library/LaunchDaemons/com.issensoftware.tetherkitnext.helper.plist`, `Resources/Licenses/` |
 | CLI on PATH | Installed separately | Daemon-managed symlink `/usr/local/bin/tetherkitnext-cli` → the CLI inside its own bundle (`CommandLineToolLink`) |
 | Architectures | arm64, Homebrew libusb | Universal (`arm64` + `x86_64`); libusb 1.0.30 built from a hash-pinned tarball (`scripts/build-libusb.sh`) |
-| Layout | Single dashboard under a 700 pt height budget | `NavigationSplitView`: Overview / Device / Network / Activity / Settings; one Connect button per page (status card on Overview, toolbar elsewhere) |
+| Layout | Single dashboard under a 700 pt height budget | `NavigationSplitView`: Overview / Device / Network / Activity / Settings; one Connect button per page (round button on Overview, toolbar elsewhere) |
 | Dock icon | Activation policy set in SwiftUI `onDisappear` (not reliably called when a `Window` scene closes) | `AppDelegate` derives it from `NSWindow` notifications |
 
 Constraints that still hold: UTF-8 boundary truncation in the C ABI, enum-order `static_assert`s, `.id(model.languageRevision)` for live language switching, and never blocking an XPC queue.
@@ -193,6 +193,7 @@ Switching languages in `AppModel.applyLanguage` updates three places atomically:
 
 - **The panel is the simple mode**: device, power button and a status block (speeds, last minute, failures, address hints). **The window has everything else**: setup assistant until the daemon is available, then the sidebar. Its pages render through `PaneContent`.
 - The panel can be the only surface a user ever opens, so it also handles an unfinished setup, and it shows `alertMessage` itself while the window is closed (`AppModel.showsWindowContent`).
+- The overview's top card (`StatusHeroCard`) is the panel laid out sideways; both use `DeviceNameLabel` and `PowerButton` (`ConnectionControls.swift`), and the chart takes the text color.
 - `MenuBarPanel` keeps a fixed size and drops its content on close; `MenuBarPanelContent` is what the UI snapshots render.
 - Auto-connect: `NetworkPathWatcher` (NWPathMonitor, Wi-Fi/Ethernet only, `feth*` excluded) feeds `AutoConnectPolicy`, evaluated after every poll. See AGENTS.md pitfall 49.
 - Support card (`SupportCard.swift`, `SupportPrompt` in UIModel): a dismissible card at the bottom of the overview, and in the menu bar panel a one-line link after every update. See AGENTS.md pitfall 53.

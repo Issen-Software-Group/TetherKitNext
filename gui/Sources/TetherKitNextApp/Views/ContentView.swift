@@ -61,8 +61,11 @@ struct ContentView: View {
             }
             .navigationSplitViewColumnWidth(min: 190, ideal: 210, max: 260)
             .safeAreaInset(edge: .bottom) {
-                SidebarStatus(model: model)
-                    .padding(Design.Spacing.small)
+                // The overview says the same, larger, right next to it.
+                if pane != .overview {
+                    SidebarStatus(model: model)
+                        .padding(Design.Spacing.small)
+                }
             }
         } detail: {
             detail
@@ -270,8 +273,8 @@ struct Page<Content: View>: View {
     }
 }
 
-/// Connect / Disconnect, the one primary action (⌘↩). Exactly one instance per window: in the status card on the
-/// overview, in the toolbar on the other pages.
+/// Connect / Disconnect in the toolbar of every page but the overview, which has the round `PowerButton`. Only one of
+/// the two exists at a time, so ⌘↩ is never ambiguous.
 struct ConnectButton: View {
     @Bindable var model: AppModel
 
