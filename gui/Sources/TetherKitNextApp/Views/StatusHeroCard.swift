@@ -10,7 +10,7 @@ struct StatusHeroCard: View {
     @Environment(\.colorScheme) private var colorScheme
 
     private static let controlsWidth: CGFloat = 220
-    private static let minimumHeight: CGFloat = 200
+    private static let minimumHeight: CGFloat = 212
 
     private var runState: RunState { model.status.runState }
     private var isRunning: Bool { runState == .running }
@@ -18,11 +18,16 @@ struct StatusHeroCard: View {
     var body: some View {
         let style = Design.inverse(colorScheme)
         HStack(spacing: 0) {
-            VStack(spacing: Design.Spacing.medium) {
+            // The button is centered on its own, level with the text on the right; the name sits in the middle of the
+            // space above it. Centered together, the name would push the button below the middle.
+            VStack(spacing: 0) {
                 DeviceNameLabel(model: model)
+                    .frame(maxHeight: .infinity)
                 PowerButton(model: model)
+                Spacer(minLength: 0)
+                    .frame(maxHeight: .infinity)
             }
-            .padding(Design.Spacing.medium)
+            .padding(.horizontal, Design.Spacing.medium)
             .frame(width: Self.controlsWidth)
             .frame(minHeight: Self.minimumHeight, maxHeight: .infinity)
             .background(.regularMaterial)
