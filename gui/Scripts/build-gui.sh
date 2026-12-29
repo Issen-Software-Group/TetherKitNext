@@ -181,7 +181,7 @@ cp "${GUI_DIR}/Resources/AppIcon.icns" "${CONTENTS}/Resources/"
 cp "${GUI_DIR}/Resources/com.issensoftware.tetherkitnext.helper.plist" "${CONTENTS}/Library/LaunchDaemons/"
 plutil -lint "${CONTENTS}/Library/LaunchDaemons/com.issensoftware.tetherkitnext.helper.plist" >/dev/null
 cp "${REPO_ROOT}/LICENSE" "${CONTENTS}/Resources/Licenses/TetherKitNext-LICENSE.txt"
-cp "${REPO_ROOT}/NOTICE.md" "${CONTENTS}/Resources/Licenses/NOTICE.md"
+cp "${REPO_ROOT}/THIRD_PARTY_NOTICES.md" "${CONTENTS}/Resources/Licenses/THIRD_PARTY_NOTICES.md"
 cp "${GUI_DIR}/Resources/Licenses/Sparkle-LICENSE.txt" "${CONTENTS}/Resources/Licenses/"
 
 # ditto keeps the framework's Versions/Current symlinks (codesign rejects a

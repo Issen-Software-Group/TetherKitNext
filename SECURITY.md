@@ -19,7 +19,9 @@ Only the latest release receives security fixes. The app updates itself
 
 Report it privately through GitHub: on this repository, open the **Security**
 tab and click **Report a vulnerability** (GitHub private vulnerability
-reporting). Include:
+reporting). If you cannot use GitHub, write to
+[contactus@issensoftware.com](mailto:contactus@issensoftware.com) with
+"TetherKitNext security" in the subject. Include:
 
 * what an attacker can do and under which conditions (local user, another app,
   a malicious USB device, the network);

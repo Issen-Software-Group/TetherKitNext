@@ -60,8 +60,8 @@ representative at an online or offline event.
 
 Instances of abusive, harassing, or otherwise unacceptable behavior may be
 reported to the community leaders responsible for enforcement, the maintainers
-at Issen Software Group, through the contact details at
-<https://issen.kurokamicorp.com/>. You can also use GitHub's **Report content**
+at Issen Software Group, by email at
+[contactus@issensoftware.com](mailto:contactus@issensoftware.com). You can also use GitHub's **Report content**
 option on the comment, issue or pull request concerned.
 All complaints will be reviewed and investigated promptly and fairly.
 

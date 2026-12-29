@@ -116,5 +116,5 @@ responsible for every line in it, as with any other code:
 ## Licence
 
 TetherKitNext is MIT-licensed (see [LICENSE](LICENSE) and
-[NOTICE.md](NOTICE.md)). By contributing you agree that your contribution is
+[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)). By contributing you agree that your contribution is
 licensed under the same terms.

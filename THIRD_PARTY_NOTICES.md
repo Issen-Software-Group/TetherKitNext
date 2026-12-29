@@ -1,9 +1,9 @@
-# Notices
+# Third-party notices
 
-## TetherKitNext
+## Origin
 
 TetherKitNext is developed and maintained by **Issen Software Group**
-(<https://issen.kurokamicorp.com/>).
+(<https://issensoftware.com>).
 
 It is a fork of **TetherKit** by XiaoMiku01 and the TetherKit contributors
 (<https://github.com/XiaoMiku01/TetherKit>), released under the MIT License.

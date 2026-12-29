@@ -51,15 +51,14 @@ jobs:
       - name: Determine the diff base
         id: base
         env:
-          EVENT: ${{ github.event_name }}
-          PR_BASE: ${{ github.event.pull_request.base.sha }}
-          BEFORE: ${{ github.event.before }}
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          BEFORE_SHA: ${{ github.event.before }}
         run: |
-          if [ "$EVENT" = pull_request ]; then
-            base="$(git merge-base "$PR_BASE" HEAD)"
-          elif [ -n "$BEFORE" ] && [ "$BEFORE" != 0000000000000000000000000000000000000000 ] \
-               && git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then
-            base="$BEFORE"
+          if [ "$GITHUB_EVENT_NAME" = pull_request ]; then
+            base="$(git merge-base "$PR_BASE_SHA" HEAD)"
+          elif [ -n "$BEFORE_SHA" ] && [ "$BEFORE_SHA" != 0000000000000000000000000000000000000000 ] \
+               && git cat-file -e "$BEFORE_SHA^{commit}" 2>/dev/null; then
+            base="$BEFORE_SHA"
           else
             base="$(git rev-parse HEAD~1)"
           fi
@@ -108,9 +107,9 @@ jobs:
       - name: Changed C++ sources
         id: files
         env:
-          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
         run: |
-          base="$(git merge-base "$PR_BASE" HEAD)"
+          base="$(git merge-base "$PR_BASE_SHA" HEAD)"
           files="$(git diff --name-only --diff-filter=AM "$base" HEAD -- 'src/*.cc' | tr '\n' ' ')"
           echo "list=$files" >> "$GITHUB_OUTPUT"
           echo "Changed: ${files:-none}"

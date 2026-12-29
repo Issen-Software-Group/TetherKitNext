@@ -86,7 +86,7 @@ private enum LicenseTab: CaseIterable, Hashable {
         switch self {
         case .app: return "TetherKitNext-LICENSE.txt"
         case .libusb: return "libusb-COPYING-LGPL-2.1.txt"
-        case .notices: return "NOTICE.md"
+        case .notices: return "THIRD_PARTY_NOTICES.md"
         }
     }
 
@@ -135,7 +135,7 @@ Third-party components:
   - libusb 1.0.30, LGPL-2.1-or-later (separate, replaceable dynamic library)
   - doctest 2.4.12, MIT (tests only, not shipped)
 
-The complete notices are in NOTICE.md in the source repository.
+The complete notices are in THIRD_PARTY_NOTICES.md in the source repository.
 """
 
     static let libusb = """

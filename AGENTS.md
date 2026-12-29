@@ -105,7 +105,8 @@ TetherKitNext/
 ├── CONTRIBUTING.md        How to contribute, incl. the shared-runner CI rules
 ├── CODE_OF_CONDUCT.md     Contributor Covenant 2.1
 ├── SECURITY.md            Private vulnerability reporting, supported versions
-├── LICENSE, NOTICE.md     MIT license; upstream attribution and third-party notices
+├── LICENSE, THIRD_PARTY_NOTICES.md  MIT license; upstream attribution and third-party notices
+├── CLAUDE.md, GEMINI.md   Point to this file
 ├── CMakeLists.txt         Top-level CMake build configuration
 ├── .clang-format          Code formatting rules (Google style base, 100 columns)
 ├── .clang-tidy            Static analysis and naming rules
@@ -139,7 +140,7 @@ TetherKitNext/
 ├── tests/                 doctest unit test suite
 ├── benchmarks/            Lightweight benchmark harness and microbenchmarks
 ├── third_party/           Vendored doctest 2.4.12 (tests only) and its CMakeLists.txt
-└── docs/                  Design documentation, protocol reference, benchmarks, security audit
+└── docs/                  Development, testing, releases; design, protocol reference, benchmarks, security audit
 ```
 
 Dependency direction is **strictly unidirectional**:
@@ -454,21 +455,16 @@ ctest --test-dir build -R common.i18n --output-on-failure
 - Don't use `secrets.*` in any other workflow, and never ask for, read or print certificates, passwords, keys or codes. The Apple secrets already exist in the organization. No `pull_request_target`, no `secrets: inherit`.
 - Its cleanup steps delete the certificate before and after every signature: never remove them, and never install the certificate on a machine.
 - Don't start a signature, merge, or publish a release unless the owner asked for it in that conversation.
+- Secrets and variables use the organization's standard names. Don't rename them or invent others.
 - Before changing any of this, read the organization's private signing guide. Without access to it, ask the owner.
 
 ### 9.1 How a release is made
 
-1. `VERSION` in `CMakeLists.txt` must match the version's numbers (`1.3.0` for `1.3.0-beta.6`).
-2. Optional: run `firmar.yml` with `solo_compilar` on any branch. It builds and tests, and neither signs nor publishes.
-3. The owner runs **Actions › Firmar release** on `main` with the version. Versions with a suffix may also be signed from the branch in `DEVELOPMENT_BRANCH` (`firmar.yml`), an exception the owner approved so that signed betas can be tested before the merge; final versions only from `main`. Update that name when the development branch changes. Jobs: `validar` → `compilar-macos` (project code, no secrets) → `firmar-macos` (secrets, no project code) → `release`.
-4. The result is a **draft**. The owner compares its checksums with the run's summary and clicks **Publish release**; that creates the tag. A workflow cannot create tags in this repository.
-5. A version with a suffix is a prerelease. Every version gets `appcast.xml` (the update feed) once the key of section 9.2 exists. A stable version also gets `TetherKitNext.dmg` (the README's download button); if it lacks either, downloads or installed copies break, so the run fails instead.
+See [docs/releases.md](docs/releases.md).
 
-What is specific to this app inside the signing job: the helper and the CLI get explicit identifiers and are checked against the requirement `CodeSigning.swift` enforces; the app is notarized and stapled before it goes into the DMG, because a tethering user may have no internet on first launch; the DMG starts from the built one, to keep its Finder layout.
+### 9.2 Self-update key (Sparkle)
 
-### 9.2 Self-update key (Sparkle) — not created yet
-
-Without it, a test version only says that a newer one exists, and `firmar.yml` refuses to make a stable release. The owner creates the pair once, on their own computer, with the script of the organization's private signing guide, never an agent or a workflow. The names are the organization's standard ones:
+Without it, a test version only says that a newer one exists, and `firmar.yml` refuses to make a stable release. The owner created the pair on their own computer with the script of the organization's private signing guide, never an agent or a workflow. The names are the organization's standard ones:
 
 | Name | Kind | Content |
 |---|---|---|
@@ -503,7 +499,7 @@ GitHub-hosted macOS runners are shared and scarce. GitHub's documented limit is 
 | `ui-snapshots` label, PR leaving draft with GUI changes, or manual run | UI snapshots (macOS 26 + 15) |
 | `firmar.yml`, by hand | Build, then sign (one job each; `solo_compilar` only builds) |
 
-- `push` triggers only on `main`; branches are covered by their PR. **Never** add `push: branches: ["**"]` back: it doubled every run.
+- `push` triggers only on `main`; branches are covered by their PR. CodeQL does run again on `main` after a merge: its alerts are compared against that run. **Never** add `push: branches: ["**"]` back: it doubled every run.
 - Concurrency groups use `github.event.pull_request.number || github.ref`, so a new push cancels the previous run of the same PR.
 - `CI result` (`ci.yml` `result` job) is the single required check: it always reports, so skipped jobs never block a merge. It is an **allowlist**: only `success` and `skipped` pass. Anything else fails it, including `abandoned` (a job no runner ever picked up, seen on 2026-12-01 when the macOS queue was saturated). Never turn it back into a denylist of `failure`/`cancelled`.
 - One VM per OS: build once, run unit tests and the root `feth` gate in the same job. Don't split jobs that run on the same OS without a reason.
@@ -558,3 +554,13 @@ Much of this codebase was written or translated with AI agents. A repository-wid
 1. **Nothing generated or temporary is committed**: build output, logs, screenshots, reports, plans, `.orig`/`.rej`/`.bak` files, agent notes or summaries. Agent scratch work stays outside the repository.
 2. **Every committed asset is referenced** (by the README, a doc, a script or the build). Delete unreferenced images and scripts.
 3. **Reports to the user go in the chat or PR, not in new Markdown files**, unless the maintainer asks for a document.
+
+---
+
+## 12. Before Finishing a Change
+
+1. The tests pass, locally or in CI, and the PR says what was tested, where, and what could not be ([docs/testing.md](docs/testing.md)).
+2. The documents and the release notes match the change, and new texts exist in every language.
+3. clang-format (pitfall 45) and, for comment-only changes, `scripts/check-comment-only.py` are clean.
+4. Nothing secret, personal or generated is in the diff (section 11).
+5. The version does not change unless the owner wants to publish.

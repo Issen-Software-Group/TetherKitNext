@@ -4,7 +4,7 @@ import TetherKitNextIPC
 /// Who makes TetherKitNext, and where to find them.
 enum Vendor {
     static let name = "Issen Software Group"
-    static let website = URL(string: "https://issen.kurokamicorp.com/")!
+    static let website = URL(string: "https://issensoftware.com")!
 
     /// Where donations go (Settings and the support card).
     static let donationEmail = "juanesgtgt2@gmail.com"

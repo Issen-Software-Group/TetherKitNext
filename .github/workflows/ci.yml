@@ -74,20 +74,19 @@ jobs:
       - name: Plan
         id: plan
         env:
-          EVENT: ${{ github.event_name }}
-          DRAFT: ${{ github.event.pull_request.draft }}
-          PR_BASE: ${{ github.event.pull_request.base.sha }}
-          BEFORE: ${{ github.event.before }}
+          PR_DRAFT: ${{ github.event.pull_request.draft }}
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          BEFORE_SHA: ${{ github.event.before }}
           SCOPE: ${{ inputs.scope }}
           GH_TOKEN: ${{ github.token }}
         run: |
           base=""
-          if [ "$EVENT" = pull_request ]; then
-            base="$(git merge-base "$PR_BASE" HEAD)"
-          elif [ "$EVENT" = push ] && [ -n "$BEFORE" ] \
-               && [ "$BEFORE" != 0000000000000000000000000000000000000000 ] \
-               && git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then
-            base="$BEFORE"
+          if [ "$GITHUB_EVENT_NAME" = pull_request ]; then
+            base="$(git merge-base "$PR_BASE_SHA" HEAD)"
+          elif [ "$GITHUB_EVENT_NAME" = push ] && [ -n "$BEFORE_SHA" ] \
+               && [ "$BEFORE_SHA" != 0000000000000000000000000000000000000000 ] \
+               && git cat-file -e "$BEFORE_SHA^{commit}" 2>/dev/null; then
+            base="$BEFORE_SHA"
           fi
           if [ -n "$base" ]; then
             changed="$(git diff --name-only "$base" HEAD)"
@@ -99,12 +98,12 @@ jobs:
           # Docs-only: Markdown anywhere, docs/, licence and community files.
           code=true; reason=""
           if [ -n "$base" ] && [ -n "$changed" ] && ! printf '%s\n' "$changed" \
-               | grep -vqE '(\.md$|^docs/|^LICENSE$|^\.github/ISSUE_TEMPLATE/|^\.github/FUNDING\.ya?ml$)'; then
+               | grep -vqE '(\.md$|^docs/|^LICENSE$|^\.github/ISSUE_TEMPLATE/|^\.github/CODEOWNERS$|^\.github/FUNDING\.ya?ml$)'; then
             code=false; reason="Docs-only change: no macOS jobs."
-          elif [ "$DRAFT" = true ]; then
+          elif [ "$PR_DRAFT" = true ]; then
             code=false
             reason="Draft PR: Linux checks only. Mark it ready for review for the full set, or run CI by hand."
-          elif [ "$EVENT" = push ]; then
+          elif [ "$GITHUB_EVENT_NAME" = push ]; then
             # The exact same content passed the full set, normally in the PR that was just merged.
             # If GitHub does not answer, everything runs.
             tree="$(git rev-parse 'HEAD^{tree}')"
