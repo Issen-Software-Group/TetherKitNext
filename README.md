@@ -10,9 +10,14 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/Issen-Software-Group/TetherKitNext/releases/latest/download/TetherKitNext.dmg"><img src="https://img.shields.io/badge/Download_for_macOS-TetherKitNext.dmg-2EA44F?style=for-the-badge&logo=apple&logoColor=white" alt="Download TetherKitNext for macOS"></a>
+  <a href="https://github.com/Issen-Software-Group/TetherKitNext/releases/latest/download/TetherKitNext.dmg"><img src="docs/assets/download.svg" width="380" height="84" alt="Download TetherKitNext for macOS"></a><br>
+  <sub>Free and open source · Apple silicon and Intel · signed and notarized by Apple</sub>
+</p>
+
+<p align="center">
   <a href="https://github.com/Issen-Software-Group/TetherKitNext/releases/latest"><img src="https://img.shields.io/github/v/release/Issen-Software-Group/TetherKitNext?label=version&style=for-the-badge" alt="Latest version"></a>
-  <img src="https://img.shields.io/badge/macOS-14%2B_%C2%B7_Apple_silicon_%26_Intel-555555?style=for-the-badge" alt="macOS 14 or later, Apple silicon and Intel">
+  <img src="https://img.shields.io/badge/macOS-14%2B-555555?style=for-the-badge&logo=apple&logoColor=white" alt="macOS 14 or later">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-555555?style=for-the-badge" alt="MIT license"></a>
 </p>
 
 <p align="center">
