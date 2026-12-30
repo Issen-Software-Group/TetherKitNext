@@ -8,6 +8,9 @@
 #   - La app lleva su comprobante de Apple además del DMG: quien la instala suele no tener internet.
 #   - El DMG se parte del que arma la compilación, para conservar el diseño de la ventana.
 #   - Si la app lleva SUPublicEDKey, el DMG se firma también para el actualizador (Sparkle).
+#
+# Los registros muestran lo mínimo: ni quién firma, ni sus identificadores, ni la respuesta completa
+# de Apple. Si algo falla, solo el motivo. borrar-firma.yml borra la ejecución al terminar.
 name: Firmar release
 
 on:
@@ -31,6 +34,7 @@ concurrency:
 
 env:
   APP_NAME: TetherKitNext
+  SIGN_PRERELEASES: "true"   # si se firman las versiones con sufijo; lo decide el dueño
   # Única rama, además de la principal, desde la que se firma, y solo versiones con sufijo (1.3.0-beta.6).
   DEVELOPMENT_BRANCH: claude/eloquent-cori-c2lh6q
 
@@ -53,6 +57,9 @@ jobs:
           if [ "$BUILD_ONLY" != true ] && [ "$GITHUB_REF" != "refs/heads/$DEFAULT_BRANCH" ]; then
             [ "$GITHUB_REF" = "refs/heads/$DEVELOPMENT_BRANCH" ] && [[ "$VERSION" == *-* ]] ||
               { echo "::error::Las versiones definitivas se firman desde $DEFAULT_BRANCH; las de prueba, también desde $DEVELOPMENT_BRANCH"; exit 1; }
+          fi
+          if [[ "$BUILD_ONLY" != true && "$SIGN_PRERELEASES" != true && "$VERSION" == *-* ]]; then
+            echo "::error::Aquí no se firman las versiones preliminares. Usa solo_compilar"; exit 1
           fi
           if gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/v$VERSION" >/dev/null 2>&1; then
             echo "::error::El tag v$VERSION ya existe; usa otra versión"; exit 1
@@ -177,7 +184,7 @@ jobs:
           security set-keychain-settings -lut 5400 "$KC"
           security unlock-keychain -p "$CLAVE" "$KC"
           security import "$P12" -P "$MAC_CERT_PASSWORD" -f pkcs12 -k "$KC" \
-            -T /usr/bin/codesign
+            -T /usr/bin/codesign >/dev/null
           # Intermedio público de Apple. Los Mac de GitHub lo traen; uno recién instalado no, y sin él el certificado no vale.
           # codesign no lo encuentra en un llavero temporal: va en el de inicio de sesión y se quita al limpiar.
           G2_SHA=F16CD3C54C7F83CEA4BF1A3E6A0819C8AAA8E4A1528FD144715F350643D2DF3A
@@ -201,6 +208,8 @@ jobs:
           LISTA="$(security find-identity -v "$KC")"
           APP_ID="$(awk '/"Developer ID Application:/ && !n++ {print $2}' <<<"$LISTA")"
           [ -n "$APP_ID" ] || { echo "::error::Falta un Developer ID Application válido"; exit 1; }
+          # GitHub muestra las variables en cada paso, y esta identifica el certificado.
+          echo "::add-mask::$APP_ID"
           echo "APP_ID=$APP_ID" >> "$GITHUB_ENV"
 
       - name: Firmar la app
@@ -292,11 +301,14 @@ jobs:
           AUTH=(--apple-id "$APPLE_ID" --password "$APPLE_APP_PASSWORD" --team-id "$APPLE_TEAM_ID")
           R="$RUNNER_TEMP/notaria.json"
           xcrun notarytool submit "$RUNNER_TEMP/firma-trabajo/notaria.zip" "${AUTH[@]}" --wait --timeout 30m --output-format json > "$R" || true
-          cat "$R"; echo
-          ID="$(plutil -extract id raw -o - "$R")"
-          ESTADO="$(plutil -extract status raw -o - "$R")"
-          xcrun notarytool log "$ID" "${AUTH[@]}" || true
-          [ "$ESTADO" = Accepted ] || { echo "::error::Notarización: $ESTADO"; exit 1; }
+          ID="$(plutil -extract id raw -o - "$R" 2>/dev/null)" || { echo "::error::Apple no recibió el archivo"; exit 1; }
+          ESTADO="$(plutil -extract status raw -o - "$R" 2>/dev/null || echo desconocido)"
+          echo "Notarización: $ESTADO"
+          if [ "$ESTADO" != Accepted ]; then
+            # Solo los problemas que encontró Apple, no el informe completo.
+            xcrun notarytool log "$ID" "${AUTH[@]}" "$R" >/dev/null && plutil -extract issues json -o - "$R" || true
+            echo "::error::Apple no aceptó el archivo"; exit 1
+          fi
           xcrun stapler staple "$RUNNER_TEMP/firma-trabajo/app/$APP_NAME.app"
           xcrun stapler validate "$RUNNER_TEMP/firma-trabajo/app/$APP_NAME.app"
 
@@ -329,11 +341,14 @@ jobs:
           AUTH=(--apple-id "$APPLE_ID" --password "$APPLE_APP_PASSWORD" --team-id "$APPLE_TEAM_ID")
           R="$RUNNER_TEMP/notaria.json"
           xcrun notarytool submit "salida/$APP_NAME.dmg" "${AUTH[@]}" --wait --timeout 30m --output-format json > "$R" || true
-          cat "$R"; echo
-          ID="$(plutil -extract id raw -o - "$R")"
-          ESTADO="$(plutil -extract status raw -o - "$R")"
-          xcrun notarytool log "$ID" "${AUTH[@]}" || true
-          [ "$ESTADO" = Accepted ] || { echo "::error::Notarización: $ESTADO"; exit 1; }
+          ID="$(plutil -extract id raw -o - "$R" 2>/dev/null)" || { echo "::error::Apple no recibió el archivo"; exit 1; }
+          ESTADO="$(plutil -extract status raw -o - "$R" 2>/dev/null || echo desconocido)"
+          echo "Notarización: $ESTADO"
+          if [ "$ESTADO" != Accepted ]; then
+            # Solo los problemas que encontró Apple, no el informe completo.
+            xcrun notarytool log "$ID" "${AUTH[@]}" "$R" >/dev/null && plutil -extract issues json -o - "$R" || true
+            echo "::error::Apple no aceptó el archivo"; exit 1
+          fi
           xcrun stapler staple "salida/$APP_NAME.dmg"
           xcrun stapler validate "salida/$APP_NAME.dmg"
           # Lo que decidirá el Mac de quien lo descargue.
@@ -441,4 +456,4 @@ jobs:
           # Un borrador no crea el tag: lo crea la cuenta dueña al pulsar "Publish release".
           gh release create "$TAG" plano/* --draft --target "$GITHUB_SHA" --title "$APP_NAME $TAG" \
             --notes-file notas.md --generate-notes "${OPC[@]}"
-          { echo "Borrador creado. Revísalo en Releases y pulsa Publish release."; echo; echo '```'; cat plano/SHA256SUMS.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          { echo "Borrador creado. Revísalo en Releases y pulsa Publish release. Esta ejecución se borra sola."; echo; echo '```'; cat plano/SHA256SUMS.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
