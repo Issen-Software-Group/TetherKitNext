@@ -15,12 +15,6 @@ Signed with **Developer ID** and **notarized by Apple**.
 
 ---
 
-## What's Changed
-
-<!-- Summarize notable changes in this release -->
-
----
-
 ## Checksum (SHA-256)
 
 `{{SHA256}}`  `{{DMG_NAME}}`
