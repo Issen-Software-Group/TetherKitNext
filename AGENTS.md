@@ -454,6 +454,8 @@ ctest --test-dir build -R common.i18n --output-on-failure
 - Signed releases are made only by `.github/workflows/firmar.yml`. Don't change its name (the organization's rule for who may sign depends on it), its triggers or its signing jobs without the owner's approval. Its text is in Spanish, like the organization template it comes from.
 - Don't use `secrets.*` in any other workflow, and never ask for, read or print certificates, passwords, keys or codes. The Apple secrets already exist in the organization. No `pull_request_target`, no `secrets: inherit`.
 - Its cleanup steps delete the certificate before and after every signature: never remove them, and never install the certificate on a machine.
+- The signing logs show neither who signs nor with which certificate: don't add steps that print it. `borrar-firma.yml` deletes each signing run once its draft exists; never remove it. Deleted runs don't give their number back, so Sparkle's build numbers keep growing (pitfall 48).
+- Sign only what will be published. Test workflow changes with `solo_compilar`.
 - Don't start a signature, merge, or publish a release unless the owner asked for it in that conversation.
 - Secrets and variables use the organization's standard names. Don't rename them or invent others.
 - Before changing any of this, read the organization's private signing guide. Without access to it, ask the owner.
@@ -497,7 +499,7 @@ GitHub-hosted macOS runners are shared and scarce. GitHub's documented limit is 
 | PR **ready for review** (and pushes to it), push to `main`, manual run | **Full set**: C++ + feth ABI on macos-15/26/15-intel/xcode-27, universal app, Intel/old-macOS DMG install test, macOS 27 GUI, ThreadSanitizer, CodeQL C/C++ + Swift, clang-tidy (when C++ sources changed) |
 | DMG layout scripts changed (`scripts/make-dmg.sh`, `scripts/dmg/`) on a full run | + Finder DMG window check |
 | `ui-snapshots` label, PR leaving draft with GUI changes, or manual run | UI snapshots (macOS 26 + 15) |
-| `firmar.yml`, by hand | Build, then sign (one job each; `solo_compilar` only builds) |
+| `firmar.yml`, by hand | Build, then sign (one job each; `solo_compilar` only builds). `borrar-firma.yml` then runs one short Linux job |
 
 - `push` triggers only on `main`; branches are covered by their PR. CodeQL does run again on `main` after a merge: its alerts are compared against that run. **Never** add `push: branches: ["**"]` back: it doubled every run.
 - Concurrency groups use `github.event.pull_request.number || github.ref`, so a new push cancels the previous run of the same PR.
