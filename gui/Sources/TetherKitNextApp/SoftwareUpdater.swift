@@ -24,15 +24,11 @@ import AppKit
 /// newest release of the channel (`UpdateChecker`). A test version that follows stable has nothing to install until
 /// the next stable release is published, and then moves to it: Sparkle compares build numbers, which only grow.
 ///
-/// Background component: replacing the app does not restart the SMAppService daemon (AGENTS.md pitfall 24),
-/// which keeps running the old binary. Before relaunching, this records that an update was installed; on the
-/// next launch AppModel restarts the daemon once its build differs and no session is running.
+/// Background component: replacing the app does not restart the SMAppService daemon (AGENTS.md pitfall 24). The daemon
+/// notices it by itself and makes way for the new version as soon as no session is running.
 @MainActor
 final class SoftwareUpdater {
     static let shared = SoftwareUpdater()
-
-    /// UserDefaults flag consumed by `AppModel.restartHelperAfterUpdateIfNeeded()`.
-    nonisolated static let restartHelperAfterUpdateKey = "restartHelperAfterUpdate"
 
     private let controller: SPUStandardUpdaterController?
     private let delegate = Delegate()
@@ -165,10 +161,6 @@ final class SoftwareUpdater {
 
         nonisolated func feedURLString(for updater: SPUUpdater) -> String? {
             feedURL
-        }
-
-        nonisolated func updaterWillRelaunchApplication(_ updater: SPUUpdater) {
-            UserDefaults.standard.set(true, forKey: SoftwareUpdater.restartHelperAfterUpdateKey)
         }
     }
 }

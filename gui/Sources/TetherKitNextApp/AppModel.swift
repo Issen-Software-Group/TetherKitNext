@@ -281,6 +281,13 @@ final class AppModel {
         return true
     }
 
+    /// When the daemon stopped answering (monotonic seconds); nil while it answers.
+    @ObservationIgnored private var daemonUnreachableSince: TimeInterval?
+
+    /// Whether the daemon is expected to be away for a moment: it is being restarted, or it was still the previous
+    /// version and makes way for the updated one (`HelperService.exitIfUpdated`).
+    private var expectsDaemonRestart: Bool { isRestartingHelper || helperVersionMismatch != nil }
+
     // MARK: - Polling
 
     /// Probes the daemon's version and protocol revision. Returns false when this poll should stop: the daemon is
@@ -289,7 +296,9 @@ final class AppModel {
         let wasAvailable = helperAvailability.isAvailable
         do {
             let reply = try await client.helperVersion(
-                timeout: wasAvailable ? HelperConstants.requestTimeout : HelperConstants.probeTimeout)
+                timeout: wasAvailable && !expectsDaemonRestart ? HelperConstants.requestTimeout
+                    : HelperConstants.probeTimeout)
+            daemonUnreachableSince = nil
             let (revision, version, build) = HelperConstants.decodeVersion(reply)
             guard revision == HelperConstants.protocolRevision else {
                 helperAvailability = .outdated(installed: revision,
@@ -313,9 +322,16 @@ final class AppModel {
             helperNeedsApproval = false
             commandLineToolState = .current
         } catch {
-            // While the daemon restarts it is briefly unreachable. Keep what we had instead of flashing the setup
-            // steps as if it were not registered.
-            if isRestartingHelper { return false }
+            // While the daemon restarts it is briefly unreachable, and a connection made in between never recovers.
+            // Look it up afresh, and keep what we had instead of flashing the setup steps as if it were not registered.
+            // Limited in time, so that a daemon that never comes back is reported.
+            let now = ProcessInfo.processInfo.systemUptime
+            let since = daemonUnreachableSince ?? now
+            daemonUnreachableSince = since
+            if isRestartingHelper || (expectsDaemonRestart && now - since < 10) {
+                client.resetConnection()
+                return false
+            }
             // Look the daemon up afresh next time (see HelperClient.resetConnection): otherwise a connection made
             // before the user approved the daemon keeps failing until the app is relaunched. Only while it was
             // not found, so a daemon that was working never has calls in flight on the dropped connection.
@@ -379,31 +395,8 @@ final class AppModel {
             if fresh != networkState { networkState = fresh }
         }
 
-        restartHelperAfterUpdateIfNeeded()
         evaluateAutoConnect()
     }
-
-    /// After Sparkle replaced the app, the daemon still runs the old binary (launchd does not notice). Restart
-    /// it once its build differs, but never under a running session: restarting the daemon ends the session, so
-    /// the flag then waits for the session to end (the "restart the background component" prompt stays visible).
-    private func restartHelperAfterUpdateIfNeeded() {
-        let defaults = UserDefaults.standard
-        let key = SoftwareUpdater.restartHelperAfterUpdateKey
-        guard defaults.bool(forKey: key), helperAvailability.isAvailable else { return }
-        guard helperVersionMismatch != nil else {
-            defaults.removeObject(forKey: key)  // the daemon already matches
-            return
-        }
-        switch status.runState {
-        case .idle, .stopped, .failed:
-            guard !isBusy else { return }
-            defaults.removeObject(forKey: key)
-            Task { await installHelper() }
-        case .starting, .running, .stopping:
-            return
-        }
-    }
-
 
     private func updateMenuBarItem() {
         let symbol = Design.statusSymbol(for: status)

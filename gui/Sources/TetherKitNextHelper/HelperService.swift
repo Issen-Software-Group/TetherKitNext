@@ -28,12 +28,33 @@ final class HelperService: NSObject, TetherKitNextHelperProtocol, @unchecked Sen
     /// Notices the app has not drained yet.
     private var pendingNotices: [String] = []
 
+    /// This daemon's executable as it was at launch.
+    private let executable = ReplacedFile(path: OwnBundle.executablePath ?? "")
+
     // MARK: - Probe interfaces that need no authorization
 
     func helperVersion(reply: @escaping @Sendable (String) -> Void) {
         // Include the XPC interface revision number so the app can detect an outdated daemon.
         let info = TetherKitNextLibrary.versionInfo
         reply(HelperConstants.encodeVersion(info.version, build: info.build))
+        exitIfUpdated()
+    }
+
+    /// Makes way for the updated daemon once the app was replaced: launchd starts the new executable for the next
+    /// message. Never while a session exists, because that would cut the connection. The app asks for the version all
+    /// the time, so checking there needs no timer.
+    ///
+    /// Unregistering and registering again would also restart the daemon, but it takes seconds, during which the app
+    /// has no daemon to talk to.
+    private func exitIfUpdated() {
+        guard executable.isReplaced else { return }
+        // On the lifecycle queue, so no session can start in between.
+        lifecycleQueue.async { [self] in
+            guard withState({ $0 == nil }) else { return }
+            FileHandle.standardError.write(Data("The app was updated; launchd starts the new version\n".utf8))
+            Thread.sleep(forTimeInterval: 0.2)  // lets the reply above leave
+            exit(0)
+        }
     }
 
     func environment(reply: @escaping @Sendable (Data?, String?) -> Void) {

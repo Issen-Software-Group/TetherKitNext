@@ -32,6 +32,9 @@ public enum HelperConstants {
     /// Location of the CLI inside the app bundle, relative to Contents/.
     public static let commandLineToolBundlePath = "MacOS/tetherkitnext-cli"
 
+    /// The daemon's log; must match `StandardOutPath` / `StandardErrorPath` in its plist.
+    public static let logPath = "/var/log/tetherkitnext-helper.log"
+
     /// Where libtetherkitnext records the interfaces it created (`kRegistryPath` in src/capi/orphan_cleanup.cc).
     public static let interfaceRegistryPath = "/var/run/tetherkitnext-interfaces"
 

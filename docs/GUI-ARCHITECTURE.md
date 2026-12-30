@@ -204,7 +204,7 @@ Switching languages in `AppModel.applyLanguage` updates three places atomically:
 - Always user-confirmed: `SUAllowsAutomaticUpdates` / `SUAutomaticallyUpdate` are off; scheduled checks show Sparkle's dialog. The Settings toggle drives `automaticallyChecksForUpdates`.
 - Trust: EdDSA signature checked before extraction (`SUVerifyUpdateBeforeExtraction`), plus Sparkle's same-Team-ID code-signing check. `scripts/firmar-actualizacion.swift` refuses to sign unless the private key matches the one embedded in the app, so a mismatch fails the release instead of every user's update.
 - `CFBundleVersion` is `firmar.yml`'s run number (Sparkle compares it). Never build a release from another workflow, whose run numbers are unrelated.
-- The daemon: `updaterWillRelaunchApplication` sets `restartHelperAfterUpdate`; after relaunch `AppModel.restartHelperAfterUpdateIfNeeded()` restarts it once its build differs and no session is running.
+- The daemon: on every version request it checks whether its executable was replaced (`ReplacedFile`) and, once no session exists, exits. launchd starts the new one for the next message, with the same registration and approval.
 - Packaging: `Sparkle.framework` is copied with `ditto` from `gui/.build/artifacts` and re-signed inside-out (Installer.xpc, Downloader.xpc with `--preserve-metadata=entitlements`, Autoupdate, Updater.app, the framework) before the app.
 
 **Check-only fallback.** Builds without the key (local, ad-hoc, CI) use `UpdateChecker.swift`, which queries GitHub's `releases/latest` API and performs semantic version comparison against `CFBundleShortVersionString` in `Info.plist` (single-sourced from `CMakeLists.txt`), opening the release page rather than replacing the app:

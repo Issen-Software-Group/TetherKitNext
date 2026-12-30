@@ -8,14 +8,20 @@ import TetherKitNextIPC
 /// (the plist's `BundleProgram`). Everything bundle-relative is derived from the kernel's view of our
 /// executable path, never from anything a client sends.
 enum OwnBundle {
-    /// `…/TetherKitNext.app/Contents`, or nil when not running from an app bundle (e.g. a development LaunchDaemon).
-    static let contentsDirectory: URL? = {
+    /// This process's executable, resolved by the kernel.
+    static let executablePath: String? = {
         var size = UInt32(PATH_MAX)
         var buffer = [CChar](repeating: 0, count: Int(size))
         guard _NSGetExecutablePath(&buffer, &size) == 0,
               let resolved = realpath(buffer, nil) else { return nil }
         defer { free(resolved) }
-        let executable = URL(fileURLWithPath: String(cString: resolved))
+        return String(cString: resolved)
+    }()
+
+    /// `…/TetherKitNext.app/Contents`, or nil when not running from an app bundle (e.g. a development LaunchDaemon).
+    static let contentsDirectory: URL? = {
+        guard let executablePath else { return nil }
+        let executable = URL(fileURLWithPath: executablePath)
         let contents = executable.deletingLastPathComponent().deletingLastPathComponent()
         guard contents.lastPathComponent == "Contents",
               contents.deletingLastPathComponent().pathExtension == "app" else { return nil }

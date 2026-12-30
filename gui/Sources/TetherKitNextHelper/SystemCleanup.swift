@@ -60,7 +60,8 @@ enum SystemCleanup {
     /// Files macOS keeps for the daemon and the app outside the home folder. Best effort: most do not exist.
     private static func removeFiles() {
         let fileManager = FileManager.default
-        var paths: [String] = []
+        // The log that launchd writes for this daemon (StandardErrorPath in its plist).
+        var paths = [HelperConstants.logPath]
         for identifier in UninstallPlan.daemonIdentifiers + UninstallPlan.appIdentifiers {
             for library in ["/var/root/Library", "/Library"] {
                 paths += ["\(library)/Preferences/\(identifier).plist", "\(library)/Caches/\(identifier)",
