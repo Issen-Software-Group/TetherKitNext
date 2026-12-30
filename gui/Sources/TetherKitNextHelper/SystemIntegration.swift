@@ -4,20 +4,24 @@ import TetherKitNextIPC
 
 /// Where this daemon's own app bundle is, if it runs from one.
 ///
-/// Under SMAppService the daemon executes in place from
-/// `TetherKitNext.app/Contents/MacOS/tetherkitnext-helper` (the plist's
-/// `BundleProgram`). Everything bundle-relative is derived from the kernel's
-/// view of our executable path, never from anything a client sends.
+/// Under SMAppService the daemon executes in place from `TetherKitNext.app/Contents/MacOS/tetherkitnext-helper`
+/// (the plist's `BundleProgram`). Everything bundle-relative is derived from the kernel's view of our
+/// executable path, never from anything a client sends.
 enum OwnBundle {
-    /// `…/TetherKitNext.app/Contents`, or nil when not running from an app bundle
-    /// (e.g. a development LaunchDaemon install).
-    static let contentsDirectory: URL? = {
+    /// This process's executable, resolved by the kernel.
+    static let executablePath: String? = {
         var size = UInt32(PATH_MAX)
         var buffer = [CChar](repeating: 0, count: Int(size))
         guard _NSGetExecutablePath(&buffer, &size) == 0,
               let resolved = realpath(buffer, nil) else { return nil }
         defer { free(resolved) }
-        let executable = URL(fileURLWithPath: String(cString: resolved))
+        return String(cString: resolved)
+    }()
+
+    /// `…/TetherKitNext.app/Contents`, or nil when not running from an app bundle (e.g. a development LaunchDaemon).
+    static let contentsDirectory: URL? = {
+        guard let executablePath else { return nil }
+        let executable = URL(fileURLWithPath: executablePath)
         let contents = executable.deletingLastPathComponent().deletingLastPathComponent()
         guard contents.lastPathComponent == "Contents",
               contents.deletingLastPathComponent().pathExtension == "app" else { return nil }
@@ -25,13 +29,11 @@ enum OwnBundle {
     }()
 }
 
-/// Removes the pre-SMAppService installation (LaunchDaemon + files under
-/// /Library/PrivilegedHelperTools) that upstream TetherKit 0.1.x builds installed
-/// through AuthorizationExecuteWithPrivileges.
+/// Removes the pre-SMAppService installation (LaunchDaemon + files under /Library/PrivilegedHelperTools) that
+/// TetherKit 0.1.x builds installed through AuthorizationExecuteWithPrivileges.
 ///
-/// Doing it here, as root, on the new daemon's first start means an upgrade
-/// needs no extra password prompt and leaves no stale root-owned binaries
-/// behind. Only paths belonging to the legacy install are touched.
+/// Doing it here, as root, on the daemon's first start means an upgrade needs no extra password prompt and
+/// leaves no stale root-owned binaries behind. Only paths belonging to the legacy install are touched.
 enum LegacyHelper {
     static func removeIfPresent() -> Bool {
         let fileManager = FileManager.default
@@ -41,9 +43,8 @@ enum LegacyHelper {
             return false
         }
 
-        // bootout sends SIGTERM; the legacy helper stops its session and
-        // destroys its feth pair on the way out.
-        _ = run("/bin/launchctl", ["bootout", "system/\(legacy.label)"])
+        // bootout sends SIGTERM; the legacy helper stops its session and destroys its feth pair on the way out.
+        _ = Subprocess.run("/bin/launchctl", ["bootout", "system/\(legacy.label)"])
 
         var paths = [legacy.launchDaemonPlistPath, legacy.executablePath]
         let tools = URL(fileURLWithPath: legacy.toolsDirectory)
@@ -58,33 +59,21 @@ enum LegacyHelper {
         return true
     }
 
-    private static func run(_ executable: String, _ arguments: [String]) -> Int32 {
-        let process = Process()
-        process.executableURL = URL(fileURLWithPath: executable)
-        process.arguments = arguments
-        process.environment = ["PATH": "/usr/bin:/bin:/usr/sbin:/sbin"]
-        process.standardOutput = FileHandle.nullDevice
-        process.standardError = FileHandle.nullDevice
-        do {
-            try process.run()
-            process.waitUntilExit()
-            return process.terminationStatus
-        } catch {
-            return -1
-        }
+    /// Stops the daemon of releases 1.0 to 1.2 if launchd still has it loaded. It exits like on any SIGTERM: the
+    /// session ends and its interfaces are destroyed. Its plist left with the replaced app, so it does not return.
+    static func stopPreviousDaemon() -> Bool {
+        Subprocess.run("/bin/launchctl", ["bootout", "system/\(HelperConstants.Previous.daemonLabel)"]) == 0
     }
 }
 
 /// Manages the `/usr/local/bin/tetherkitnext-cli` symlink.
 ///
 /// Security notes (this runs as root):
-///   * The link target is always the CLI inside *this daemon's own* bundle.
-///   * /usr/local/bin may be user-writable (Homebrew on Intel chowns it), so
-///     the directory itself must be a real directory, and an existing entry is
-///     only replaced when it is a symlink that already points into a
-///     TetherKitNext.app bundle or dangles. A regular file or a foreign symlink
-///     (e.g. a Homebrew formula) is reported, never clobbered.
-///   * symlink(2)/unlink(2) operate on the link itself and never follow it.
+///   - The link target is always the CLI inside this daemon's own bundle.
+///   - /usr/local/bin may be user-writable (Homebrew on Intel chowns it), so the directory itself must be a
+///     real directory, and an existing entry is only replaced when it is a symlink that already points into a
+///     TetherKitNext.app bundle or dangles. A regular file or a foreign symlink is reported, never clobbered.
+///   - symlink(2)/unlink(2) operate on the link itself and never follow it.
 enum CommandLineToolLink {
     enum Failure: LocalizedError {
         case notInBundle
@@ -159,8 +148,8 @@ enum CommandLineToolLink {
             return
         }
         guard errno == ENOENT else { throw Failure.system("lstat", errno) }
-        // /usr/local exists on every macOS install; only bin/ may be missing
-        // (Apple Silicon Macs without Homebrew in /usr/local).
+        // /usr/local exists on every macOS install; only bin/ may be missing (Apple Silicon Macs without Homebrew in
+        // /usr/local).
         guard mkdir(path, 0o755) == 0 || errno == EEXIST else {
             throw Failure.system("mkdir", errno)
         }
@@ -168,14 +157,13 @@ enum CommandLineToolLink {
     }
 }
 
-/// Membership of the local `admin` group, the population
-/// `system.privilege.admin` authenticates.
+/// Membership of the local `admin` group, the population `system.privilege.admin` authenticates.
 enum AdminGroup {
     static func contains(uid: uid_t) -> Bool {
         guard let adminGroup = adminGroupID() else { return false }
 
-        // pw_name points into `buffer`, so the buffer must outlive every use
-        // of it; an explicit allocation makes that lifetime obvious.
+        // pw_name points into `buffer`, so the buffer must outlive every use of it; an explicit allocation makes that
+        // lifetime obvious.
         let bufferSize = 4096
         let buffer = UnsafeMutablePointer<CChar>.allocate(capacity: bufferSize)
         defer { buffer.deallocate() }
@@ -186,8 +174,8 @@ enum AdminGroup {
             return false
         }
 
-        // getgrouplist fills at most `count` entries and returns -1 when the
-        // list was longer; the entries it did fill are still valid.
+        // getgrouplist fills at most `count` entries and returns -1 when the list was longer; the entries it did fill
+        // are still valid.
         let capacity: Int32 = 1024
         var count = capacity
         var groups = [Int32](repeating: -1, count: Int(capacity))

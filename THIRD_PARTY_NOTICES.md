@@ -1,9 +1,9 @@
-# Notices
+# Third-party notices
 
-## TetherKitNext
+## Origin
 
 TetherKitNext is developed and maintained by **Issen Software Group**
-(<https://issen.kurokamicorp.com/>).
+(<https://issensoftware.com>).
 
 It is a fork of **TetherKit** by XiaoMiku01 and the TetherKit contributors
 (<https://github.com/XiaoMiku01/TetherKit>), released under the MIT License.
@@ -23,4 +23,5 @@ endorse TetherKitNext.
 | Component | License | Where |
 |---|---|---|
 | [libusb](https://libusb.info) 1.0.30 | LGPL-2.1-or-later | Ships as a separate, replaceable dynamic library (`Contents/Frameworks/libusb-1.0.0.dylib`). The license text is in `Contents/Resources/Licenses/`. Built from the unmodified release tarball by `scripts/build-libusb.sh`. |
+| [Sparkle](https://sparkle-project.org) 2.10.1 | MIT (with bundled notices for bsdiff, sais-lite and others) | In-app updates. Ships unmodified as `Contents/Frameworks/Sparkle.framework`; its license text is in `Contents/Resources/Licenses/Sparkle-LICENSE.txt`. |
 | [doctest](https://github.com/doctest/doctest) 2.4.12 | MIT | Tests only (`third_party/doctest`); not shipped in the app. |

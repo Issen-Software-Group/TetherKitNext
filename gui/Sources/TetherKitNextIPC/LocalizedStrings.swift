@@ -2,22 +2,13 @@ import Foundation
 
 // All user-facing messages of the GUI and the helper.
 //
-// Supported languages:
-//   - Spanish (es)
-//   - English (en)
-//   - Chinese (zh)
-//   - Japanese (ja)
-//   - German (de)
-//   - Korean (ko)
-// Default to English when the system language is not available.
+// Supported languages: Spanish (es), English (en), Chinese (zh), Japanese (ja), German (de), Korean (ko).
+// English is the default when the system language is not available.
 //
-// * Placeholder rules *
-//
-//   Goes through `String(format:)`, printf style: `%@` string, `%ld` integer, `%.1f` float.
-//   The placeholders across all languages must correspond one to one (count, order, type).
-//   When a translation needs a different word order, switch to the positional form (`%1$@`, `%2$ld`).
-//
-//   These rules are checked entry by entry by LocalizationTests in TetherKitNextIPCTests.
+// Placeholder rules: messages go through `String(format:)`, printf style: `%@` string, `%ld` integer,
+// `%.1f` float. The placeholders across all languages must correspond one to one (count, order, type). When
+// a translation needs a different word order, use the positional form (`%1$@`, `%2$ld`). LocalizationTests
+// in TetherKitNextIPCTests checks these rules entry by entry.
 
 /// The identifier of a message.
 public enum L10nKey: String, CaseIterable, Sendable {
@@ -50,6 +41,12 @@ public enum L10nKey: String, CaseIterable, Sendable {
     case donationExplanation
     case donateViaPayPal
     case copyPayPalEmail
+    case supportTitle
+    case supportBody
+    case supportUpdatedTitle
+    case supportUpdatedBody
+    case supportFooter
+    case supportHide
     case licensesTitle
     case licensesDone
     case licensesTabNotices
@@ -124,6 +121,36 @@ public enum L10nKey: String, CaseIterable, Sendable {
     case paneNetwork
     case paneActivity
     case paneSettings
+    case paneInterfaces
+    case sidebarAdvancedSection
+    case settingsAdvancedTools
+    case settingsAdvancedToolsHelp
+    case interfacesTitle
+    case interfacesSubtitle
+    case interfacesShowInactive
+    case interfacesEmpty
+    case interfaceNoAddress
+    case interfaceActive
+    case interfaceInactive
+    case closeWindow
+    case statusConnectedLocal
+    case linkWaitingTitle
+    case linkWaitingBody
+    case linkLocalTitle
+    case linkLocalBody
+    case linkThisMac
+    case linkDevice
+    case linkPeerUnknown
+    case linkSelfAssignedNote
+    case linkSessionOnlyNote
+    case linkRetryAutomatic
+    case linkNoAddressTitle
+    case linkNoAddressBody
+    case linkUseAddress
+    case linkAddressPlaceholder
+    case linkNoAddressPhoneHint
+    case linkRouteAllSkipped
+    case helperRequestTimedOut
     case configureNetwork
     case setupTitle
     case setupSubtitle
@@ -139,6 +166,12 @@ public enum L10nKey: String, CaseIterable, Sendable {
     case launchAtLoginFailed
     case settingsUpdatesSection
     case autoCheckUpdates
+    case updateChannel
+    case updateChannelStable
+    case updateChannelDevelopment
+    case updateChannelStableHelp
+    case updateChannelDevelopmentHelp
+    case updateChannelReturnHelp
     case checkNow
     case currentVersion
     case settingsAboutSection
@@ -148,6 +181,18 @@ public enum L10nKey: String, CaseIterable, Sendable {
     case madeByVendor
     case aboutApp
     case showLicenses
+    case uninstallAppButton
+    case uninstallAppHelp
+    case uninstallAppProgress
+    case uninstallAppTitle
+    case uninstallAppMessage
+    case uninstallAppTitleLeft
+    case uninstallAppCopiesLeft
+    case uninstallNeedsComponent
+    case uninstallCommandLineRunning
+    case uninstallNetworkServiceLeft
+    case authPromptUninstall
+    case presenceReasonUninstall
     case autoConfigureNetwork
     case autoConfigureNetworkHelp
     case statusDisconnected
@@ -170,7 +215,6 @@ public enum L10nKey: String, CaseIterable, Sendable {
     case updateCheckFailed
     case updateDevBuild
     case uninstallWhileRunningWarning
-    case helperComponentVersion
     case helperVersionMismatch
     case helperUpdateBadge
     case checkingHelper
@@ -212,9 +256,10 @@ public enum L10nKey: String, CaseIterable, Sendable {
     case logRepeatTooltip
     case downstreamShort
     case upstreamShort
-    case noIPConfigured
-    case menuBarNoDevice
-    case menuBarReady
+    case menuSettings
+    case simpleReadyHint
+    case deviceAdvancedOptions
+    case networkPendingChanges
     case openMainWindow
     case quit
     case quitTooltip
@@ -235,25 +280,37 @@ public enum L10nKey: String, CaseIterable, Sendable {
     case primaryDefaultRoute
     case notEffective
     case noAddressYet
-    case linkUp
-    case linkDown
     case transferPaused
-    case pendingDevice
     case noRNDISDeviceDetected
     case interfaceLabel
-    case interfaceCreating
     case connectDisabledHint
+    case dismiss
+    case sessionFailedTitle
+    case sessionFailureDisconnected
+    case sessionFailureAccessDenied
+    case sessionFailureBusy
+    case sessionFailureTimedOut
+    case detailsLabel
+    case done
+    case simpleNoDevice
+    case panelNeedsSetup
+    case simpleNoDeviceHint
+    case simpleDeviceReady
+    case simpleChooseDevice
+    case simpleUseAddress
+    case simpleNeedsAddress
+    case simpleOpenNetworkSettings
+    case autoConnectToggle
+    case autoConnectHelp
+    case autoConnectWaiting
+    case powerButtonLabel
     case throughputSectionTitle
-    case throughputLive
-    case throughputDownstream
-    case throughputUpstream
     case throughputDownstreamFPS
     case throughputUpstreamFPS
     case chartTime
     case chartRate
     case chartDirection
     case throughputCollecting
-    case throughputPlaceholder
     case totalDownstream
     case totalUpstream
     case downstreamFrames
@@ -262,6 +319,12 @@ public enum L10nKey: String, CaseIterable, Sendable {
     case upstreamDropped
     case kernelDrops
     case transmitBackpressure
+    case powerConnecting
+    case powerDisconnecting
+    case simpleNoAddressHint
+    case setupHelperPlain
+    case setupLearnMore
+    case autoConnectHelpDetail
 }
 
 extension L10nKey {
@@ -308,6 +371,12 @@ extension L10nKey {
         case .donationExplanation: return "Issen Software Group is managed solely by me, and for now, software development depends on donations to stay alive. After Issen Software Group reaches certain sustainability and income goals, the free apps will stop asking for donations."
         case .donateViaPayPal: return "Donate via PayPal"
         case .copyPayPalEmail: return "Copy PayPal Email (juanesgtgt2@gmail.com)"
+        case .supportTitle: return "Find TetherKitNext useful?"
+        case .supportBody: return "It's free and made by one person. A small donation helps keep it going."
+        case .supportUpdatedTitle: return "Updated to TetherKitNext %@"
+        case .supportUpdatedBody: return "Thanks for updating. If the app is useful to you, a small donation helps fund the next release."
+        case .supportFooter: return "Updated to %@ · Support development"
+        case .supportHide: return "Hide until the next update"
         case .licensesTitle: return "Open Source Licenses"
         case .licensesDone: return "Done"
         case .licensesTabNotices: return "Notices"
@@ -382,6 +451,36 @@ extension L10nKey {
         case .paneNetwork: return "Network"
         case .paneActivity: return "Activity"
         case .paneSettings: return "Settings"
+        case .paneInterfaces: return "Interfaces"
+        case .sidebarAdvancedSection: return "Advanced"
+        case .settingsAdvancedTools: return "Show advanced tools"
+        case .settingsAdvancedToolsHelp: return "Adds an Advanced section to the sidebar with network diagnostics. Read-only; tethering works the same either way."
+        case .interfacesTitle: return "Network interfaces"
+        case .interfacesSubtitle: return "Every interface on this Mac with its addresses and live traffic, read from the system's counters."
+        case .interfacesShowInactive: return "Show inactive"
+        case .interfacesEmpty: return "No active interfaces"
+        case .interfaceNoAddress: return "No address"
+        case .interfaceActive: return "Active"
+        case .interfaceInactive: return "Inactive"
+        case .closeWindow: return "Close Window"
+        case .statusConnectedLocal: return "Connected · local device"
+        case .linkWaitingTitle: return "Waiting for an address"
+        case .linkWaitingBody: return "The device hasn't given this Mac an address yet. Phones can take a few seconds; this updates by itself."
+        case .linkLocalTitle: return "Local device connected"
+        case .linkLocalBody: return "This device offers a private link, not an internet connection, so your Mac keeps using Wi-Fi or Ethernet for the internet. Apps that work with the device can reach it now."
+        case .linkThisMac: return "This Mac"
+        case .linkDevice: return "Device"
+        case .linkPeerUnknown: return "Not seen yet"
+        case .linkSelfAssignedNote: return "The device has no DHCP server, so both sides use automatic link-local addresses (169.254.x.x)."
+        case .linkSessionOnlyNote: return "Using an address set for this connection only. Your saved network settings are unchanged."
+        case .linkRetryAutomatic: return "Try automatic again"
+        case .linkNoAddressTitle: return "No address from the device"
+        case .linkNoAddressBody: return "The device hasn't handed out an address. If it uses a fixed address, give this Mac one in the same network. It applies to this connection only."
+        case .linkUseAddress: return "Use this address"
+        case .linkAddressPlaceholder: return "e.g. 192.168.1.10"
+        case .linkNoAddressPhoneHint: return "Connecting a phone? Check that USB tethering is on. This updates by itself if an address arrives later."
+        case .linkRouteAllSkipped: return "“Route all traffic through this interface” is not applied: this device has no router."
+        case .helperRequestTimedOut: return "it did not answer in time"
         case .configureNetwork: return "Configure…"
         case .setupTitle: return "Welcome to TetherKitNext"
         case .setupSubtitle: return "A few steps turn your Android phone's USB tethering into a network interface on your Mac."
@@ -397,6 +496,12 @@ extension L10nKey {
         case .launchAtLoginFailed: return "Could not change the login item: %@"
         case .settingsUpdatesSection: return "Updates"
         case .autoCheckUpdates: return "Check for updates daily"
+        case .updateChannel: return "Versions to receive"
+        case .updateChannelStable: return "Stable"
+        case .updateChannelDevelopment: return "Development"
+        case .updateChannelStableHelp: return "Only finished versions."
+        case .updateChannelDevelopmentHelp: return "Test versions too, before they are finished. They may have bugs."
+        case .updateChannelReturnHelp: return "You keep this test version until the next stable one comes out, and then update to it."
         case .checkNow: return "Check Now"
         case .currentVersion: return "Current version %@"
         case .settingsAboutSection: return "About"
@@ -406,6 +511,18 @@ extension L10nKey {
         case .madeByVendor: return "Made by Issen Software Group"
         case .aboutApp: return "About TetherKitNext"
         case .showLicenses: return "Show Licenses"
+        case .uninstallAppButton: return "Uninstall TetherKitNext…"
+        case .uninstallAppHelp: return "Removes the app and everything it left on this Mac."
+        case .uninstallAppProgress: return "Uninstalling…"
+        case .uninstallAppTitle: return "Uninstall TetherKitNext completely?"
+        case .uninstallAppMessage: return "This removes the background component, the virtual interface, the tetherkitnext-cli command, your settings, permissions, caches and reports, and the app:\n\n%@\n\nTetherKitNext will then quit. This cannot be undone."
+        case .uninstallAppTitleLeft: return "TetherKitNext could not be deleted completely"
+        case .uninstallAppCopiesLeft: return "Everything else is gone, but macOS did not allow these copies to be deleted. Drag them to the Trash:\n\n%@"
+        case .uninstallNeedsComponent: return "The tetherkitnext-cli command can only be removed by the background component. Enable it and uninstall again."
+        case .uninstallCommandLineRunning: return "tetherkitnext-cli is connected in a Terminal window. Stop it with Control-C and uninstall again."
+        case .uninstallNetworkServiceLeft: return "macOS did not allow the TetherKitNext network service to be removed. Nothing else was deleted. Try again, or remove it in System Settings › Network."
+        case .authPromptUninstall: return "TetherKitNext needs administrator privileges to remove everything it installed on this Mac."
+        case .presenceReasonUninstall: return "uninstall TetherKitNext completely"
         case .autoConfigureNetwork: return "Configure the network automatically on connect"
         case .autoConfigureNetworkHelp: return "Applies the mode chosen on the Network page (DHCP by default) right after connecting, so internet works without another click."
         case .statusDisconnected: return "Not connected"
@@ -428,7 +545,6 @@ extension L10nKey {
         case .updateCheckFailed: return "The check could not be completed: %@"
         case .updateDevBuild: return "This is a development build with no version number, so there is nothing to compare against."
         case .uninstallWhileRunningWarning: return "The current connection will be dropped and the virtual interface destroyed."
-        case .helperComponentVersion: return "Helper · %@"
         case .helperVersionMismatch: return "Helper %1$@ · app %2$@"
         case .helperUpdateBadge: return "%@ available"
         case .checkingHelper: return "Checking the privileged helper…"
@@ -470,15 +586,16 @@ extension L10nKey {
         case .logRepeatTooltip: return "This line repeated %1$ld times in a row, first at %2$@"
         case .downstreamShort: return "Down"
         case .upstreamShort: return "Up"
-        case .noIPConfigured: return "No IP address"
-        case .menuBarNoDevice: return "No device detected. Connect a phone with a data cable and turn on USB tethering."
-        case .menuBarReady: return "Ready: %@. Open the main window to connect."
+        case .menuSettings: return "Settings…"
+        case .simpleReadyHint: return "Press the button to use it on this Mac"
+        case .deviceAdvancedOptions: return "Advanced options"
+        case .networkPendingChanges: return "Your changes are not in effect yet. Click Apply to use them."
         case .openMainWindow: return "Open the main window"
         case .quit: return "Quit"
         case .quitTooltip: return "Quitting only closes the interface; an established connection keeps running."
         case .dnsEffectivenessTooltip: return "In manual mode, whether DNS takes effect is up to the system resolver, so trust what \"Currently effective\" reads back."
         case .ipModeLabel: return "Configure IPv4"
-        case .connectBeforeConfiguring: return "Connect a device before configuring the network"
+        case .connectBeforeConfiguring: return "Saved now, applied automatically when a device connects"
         case .dhcpHelp: return "The system asks the device for an address; DNS and routes are set up automatically"
         case .dhcpTooltip: return "Nearly every phone's USB tethering runs its own DHCP server, so this is the recommended choice. Applying it waits up to 10 seconds; a timeout usually means tethering is not enabled on the device."
         case .routerOptional: return "Optional"
@@ -493,25 +610,37 @@ extension L10nKey {
         case .primaryDefaultRoute: return "Primary default route"
         case .notEffective: return "Not in effect"
         case .noAddressYet: return "%@ has no IP address yet. Pick a configuration and press Apply."
-        case .linkUp: return "Link up"
-        case .linkDown: return "Link down"
         case .transferPaused: return "Transfer paused"
-        case .pendingDevice: return "Ready to connect: %@"
-        case .noRNDISDeviceDetected: return "No RNDIS device detected. Connect a phone with a data cable and turn on \"USB tethering\" on the phone."
+        case .noRNDISDeviceDetected: return "No phone or device found. Connect it with a data cable and turn on USB tethering on the phone."
         case .interfaceLabel: return "Interface"
-        case .interfaceCreating: return "Creating…"
         case .connectDisabledHint: return "Connect a device with USB tethering switched on first"
+        case .dismiss: return "Dismiss"
+        case .sessionFailedTitle: return "Connection ended"
+        case .sessionFailureDisconnected: return "The device disconnected. Check the cable and that USB tethering is still on, then connect again."
+        case .sessionFailureAccessDenied: return "macOS did not allow access to the device. Another app or driver may be using it."
+        case .sessionFailureBusy: return "Another app is using the device. Quit it, then connect again."
+        case .sessionFailureTimedOut: return "The device stopped responding. Unplug it, plug it back in, then connect again."
+        case .detailsLabel: return "Details"
+        case .done: return "Done"
+        case .simpleNoDevice: return "No device"
+        case .panelNeedsSetup: return "TetherKitNext isn't set up yet. Finish it in the window."
+        case .simpleNoDeviceHint: return "Plug in your phone and turn on USB tethering"
+        case .simpleDeviceReady: return "Ready to connect"
+        case .simpleChooseDevice: return "Choose a device"
+        case .simpleUseAddress: return "Use %1$@ for this session"
+        case .simpleNeedsAddress: return "This device needs an address. Set one in the network settings."
+        case .simpleOpenNetworkSettings: return "Network Settings…"
+        case .autoConnectToggle: return "Connect automatically"
+        case .autoConnectHelp: return "Only when this Mac has no Wi-Fi or Ethernet, once per plug-in."
+        case .autoConnectWaiting: return "Not connecting automatically: this Mac is already on Wi-Fi or Ethernet."
+        case .powerButtonLabel: return "Connection"
         case .throughputSectionTitle: return "Throughput"
-        case .throughputLive: return "Live"
-        case .throughputDownstream: return "Down (device -> Mac)"
-        case .throughputUpstream: return "Up (Mac -> device)"
         case .throughputDownstreamFPS: return "Down frame rate"
         case .throughputUpstreamFPS: return "Up frame rate"
         case .chartTime: return "Time"
         case .chartRate: return "Rate"
         case .chartDirection: return "Direction"
         case .throughputCollecting: return "Collecting…"
-        case .throughputPlaceholder: return "Live throughput appears once you connect"
         case .totalDownstream: return "Total down"
         case .totalUpstream: return "Total up"
         case .downstreamFrames: return "Down frames"
@@ -520,6 +649,12 @@ extension L10nKey {
         case .upstreamDropped: return "Up dropped"
         case .kernelDrops: return "Kernel drops"
         case .transmitBackpressure: return "TX backpressure"
+        case .powerConnecting: return "Connecting…"
+        case .powerDisconnecting: return "Disconnecting…"
+        case .simpleNoAddressHint: return "This device didn't give your Mac an address."
+        case .setupHelperPlain: return "TetherKitNext needs a small background helper to create the network connection. macOS asks you to allow it once."
+        case .setupLearnMore: return "Learn more"
+        case .autoConnectHelpDetail: return "Connects when a device is plugged in, but only if this Mac has no Wi-Fi or Ethernet connection. Once per plug-in: after you disconnect, it stays disconnected until you plug it in again."
         }
     }
 
@@ -553,6 +688,12 @@ extension L10nKey {
         case .donationExplanation: return "Issen Software Group está gestionado únicamente por mí y, por ahora, el software depende de donaciones para mantener el desarrollo activo. Cuando Issen Software Group alcance ciertos objetivos e ingresos, las aplicaciones gratuitas dejarán de pedir donaciones."
         case .donateViaPayPal: return "Donar con PayPal"
         case .copyPayPalEmail: return "Copiar correo de PayPal (juanesgtgt2@gmail.com)"
+        case .supportTitle: return "¿Te resulta útil TetherKitNext?"
+        case .supportBody: return "Es gratis y lo hace una sola persona. Una pequeña donación ayuda a mantenerlo."
+        case .supportUpdatedTitle: return "Actualizado a TetherKitNext %@"
+        case .supportUpdatedBody: return "Gracias por actualizar. Si la app te resulta útil, una pequeña donación ayuda a financiar la próxima versión."
+        case .supportFooter: return "Actualizado a %@ · Apoyar el desarrollo"
+        case .supportHide: return "Ocultar hasta la próxima actualización"
         case .licensesTitle: return "Licencias de código abierto"
         case .licensesDone: return "Listo"
         case .licensesTabNotices: return "Avisos"
@@ -627,6 +768,36 @@ extension L10nKey {
         case .paneNetwork: return "Red"
         case .paneActivity: return "Actividad"
         case .paneSettings: return "Ajustes"
+        case .paneInterfaces: return "Interfaces"
+        case .sidebarAdvancedSection: return "Avanzado"
+        case .settingsAdvancedTools: return "Mostrar herramientas avanzadas"
+        case .settingsAdvancedToolsHelp: return "Añade una sección Avanzado a la barra lateral con diagnósticos de red. Solo lectura; el anclaje funciona igual en ambos casos."
+        case .interfacesTitle: return "Interfaces de red"
+        case .interfacesSubtitle: return "Todas las interfaces de este Mac con sus direcciones y tráfico en vivo, leídos de los contadores del sistema."
+        case .interfacesShowInactive: return "Mostrar inactivas"
+        case .interfacesEmpty: return "No hay interfaces activas"
+        case .interfaceNoAddress: return "Sin dirección"
+        case .interfaceActive: return "Activa"
+        case .interfaceInactive: return "Inactiva"
+        case .closeWindow: return "Cerrar ventana"
+        case .statusConnectedLocal: return "Conectado · dispositivo local"
+        case .linkWaitingTitle: return "Esperando una dirección"
+        case .linkWaitingBody: return "El dispositivo aún no ha asignado una dirección a este Mac. Los teléfonos pueden tardar unos segundos; esto se actualiza solo."
+        case .linkLocalTitle: return "Dispositivo local conectado"
+        case .linkLocalBody: return "Este dispositivo ofrece un enlace privado, no una conexión a internet, así que tu Mac sigue usando Wi-Fi o Ethernet para internet. Las apps que trabajan con el dispositivo ya pueden comunicarse con él."
+        case .linkThisMac: return "Este Mac"
+        case .linkDevice: return "Dispositivo"
+        case .linkPeerUnknown: return "Aún no detectado"
+        case .linkSelfAssignedNote: return "El dispositivo no tiene servidor DHCP, así que ambos lados usan direcciones automáticas de enlace local (169.254.x.x)."
+        case .linkSessionOnlyNote: return "Se usa una dirección solo para esta conexión. Tu configuración de red guardada no cambia."
+        case .linkRetryAutomatic: return "Probar automático de nuevo"
+        case .linkNoAddressTitle: return "El dispositivo no asignó dirección"
+        case .linkNoAddressBody: return "El dispositivo no ha asignado ninguna dirección. Si usa una dirección fija, da a este Mac una en la misma red. Solo se aplica a esta conexión."
+        case .linkUseAddress: return "Usar esta dirección"
+        case .linkAddressPlaceholder: return "p. ej. 192.168.1.10"
+        case .linkNoAddressPhoneHint: return "¿Conectas un teléfono? Comprueba que el anclaje USB esté activado. Esto se actualiza solo si la dirección llega más tarde."
+        case .linkRouteAllSkipped: return "«Enrutar todo el tráfico a través de esta interfaz» no se aplica: este dispositivo no tiene router."
+        case .helperRequestTimedOut: return "no respondió a tiempo"
         case .configureNetwork: return "Configurar…"
         case .setupTitle: return "Bienvenido a TetherKitNext"
         case .setupSubtitle: return "Unos sencillos pasos transforman la conexión compartida por USB de tu Android en una interfaz de red en tu Mac."
@@ -642,6 +813,12 @@ extension L10nKey {
         case .launchAtLoginFailed: return "No se pudo cambiar el elemento de inicio de sesión: %@"
         case .settingsUpdatesSection: return "Actualizaciones"
         case .autoCheckUpdates: return "Buscar actualizaciones a diario"
+        case .updateChannel: return "Versiones que recibes"
+        case .updateChannelStable: return "Estables"
+        case .updateChannelDevelopment: return "De desarrollo"
+        case .updateChannelStableHelp: return "Solo versiones terminadas."
+        case .updateChannelDevelopmentHelp: return "También versiones de prueba, antes de estar terminadas. Pueden tener fallos."
+        case .updateChannelReturnHelp: return "Sigues en esta versión de prueba hasta que salga la próxima estable, y entonces pasas a ella."
         case .checkNow: return "Buscar ahora"
         case .currentVersion: return "Versión actual: %@"
         case .settingsAboutSection: return "Acerca de"
@@ -651,6 +828,18 @@ extension L10nKey {
         case .madeByVendor: return "Creado por Issen Software Group"
         case .aboutApp: return "Acerca de TetherKitNext"
         case .showLicenses: return "Mostrar licencias"
+        case .uninstallAppButton: return "Desinstalar TetherKitNext…"
+        case .uninstallAppHelp: return "Elimina la app y todo lo que dejó en este Mac."
+        case .uninstallAppProgress: return "Desinstalando…"
+        case .uninstallAppTitle: return "¿Desinstalar TetherKitNext por completo?"
+        case .uninstallAppMessage: return "Se eliminarán el componente en segundo plano, la interfaz virtual, el comando tetherkitnext-cli, tus ajustes, permisos, cachés e informes, y la app:\n\n%@\n\nDespués, TetherKitNext se cerrará. No se puede deshacer."
+        case .uninstallAppTitleLeft: return "TetherKitNext no se pudo eliminar por completo"
+        case .uninstallAppCopiesLeft: return "Todo lo demás ya no está, pero macOS no permitió borrar estas copias. Arrástralas a la Papelera:\n\n%@"
+        case .uninstallNeedsComponent: return "Solo el componente en segundo plano puede quitar el comando tetherkitnext-cli. Actívalo y vuelve a desinstalar."
+        case .uninstallCommandLineRunning: return "tetherkitnext-cli está conectado en una ventana de Terminal. Detenlo con Control-C y vuelve a desinstalar."
+        case .uninstallNetworkServiceLeft: return "macOS no permitió quitar el servicio de red de TetherKitNext. No se borró nada más. Inténtalo de nuevo o quítalo en Ajustes del Sistema › Red."
+        case .authPromptUninstall: return "TetherKitNext necesita privilegios de administrador para eliminar todo lo que instaló en este Mac."
+        case .presenceReasonUninstall: return "desinstalar TetherKitNext por completo"
         case .autoConfigureNetwork: return "Configurar la red automáticamente al conectar"
         case .autoConfigureNetworkHelp: return "Aplica el método seleccionado en la pestaña «Red» (DHCP automático por defecto) justo después de conectar, para que internet funcione sin clics adicionales."
         case .statusDisconnected: return "No conectado"
@@ -673,7 +862,6 @@ extension L10nKey {
         case .updateCheckFailed: return "No se pudo completar la comprobación: %@"
         case .updateDevBuild: return "Esta es una compilación de desarrollo sin número de versión, por lo que no hay nada con qué comparar."
         case .uninstallWhileRunningWarning: return "La conexión actual se interrumpirá y la interfaz virtual será destruida."
-        case .helperComponentVersion: return "Asistente · %@"
         case .helperVersionMismatch: return "Asistente %1$@ · app %2$@"
         case .helperUpdateBadge: return "%@ disponible"
         case .checkingHelper: return "Comprobando el componente privilegiado…"
@@ -715,15 +903,16 @@ extension L10nKey {
         case .logRepeatTooltip: return "Esta línea se repitió %1$ld veces consecutivas, la primera a las %2$@"
         case .downstreamShort: return "Bajada"
         case .upstreamShort: return "Subida"
-        case .noIPConfigured: return "Sin dirección IP"
-        case .menuBarNoDevice: return "Ningún dispositivo detectado. Conecta un teléfono con un cable de datos y activa la conexión compartida por USB."
-        case .menuBarReady: return "Listo: %@. Abre la ventana principal para conectar."
+        case .menuSettings: return "Ajustes…"
+        case .simpleReadyHint: return "Pulsa el botón para usarlo en este Mac"
+        case .deviceAdvancedOptions: return "Opciones avanzadas"
+        case .networkPendingChanges: return "Tus cambios aún no están en uso. Pulsa Aplicar para usarlos."
         case .openMainWindow: return "Abrir la ventana principal"
         case .quit: return "Salir"
         case .quitTooltip: return "Salir solo cierra la interfaz; una conexión establecida seguirá funcionando."
         case .dnsEffectivenessTooltip: return "En modo manual, que el DNS surta efecto depende del resolución del sistema; confía en el valor de «Actualmente en vigor»."
         case .ipModeLabel: return "Configurar IPv4"
-        case .connectBeforeConfiguring: return "Conecta un dispositivo antes de configurar la red"
+        case .connectBeforeConfiguring: return "Se guarda ahora y se aplica automáticamente al conectar un dispositivo"
         case .dhcpHelp: return "El sistema solicita una dirección al dispositivo; el DNS y las rutas se configuran automáticamente"
         case .dhcpTooltip: return "Casi todas las conexiones compartidas por USB de teléfonos ejecutan su propio servidor DHCP, por lo que esta es la opción recomendada. La aplicación espera hasta 10 segundos; un tiempo de espera suele indicar que la conexión compartida no está activada en el dispositivo."
         case .routerOptional: return "Opcional"
@@ -738,25 +927,37 @@ extension L10nKey {
         case .primaryDefaultRoute: return "Ruta predeterminada principal"
         case .notEffective: return "Sin efecto"
         case .noAddressYet: return "%@ aún no tiene dirección IP. Selecciona una configuración y pulsa Aplicar."
-        case .linkUp: return "Enlace activo"
-        case .linkDown: return "Enlace inactivo"
         case .transferPaused: return "Transferencia en pausa"
-        case .pendingDevice: return "Listo para conectar: %@"
-        case .noRNDISDeviceDetected: return "No se detectó ningún dispositivo RNDIS. Conecta un teléfono con un cable de datos y activa la «Conexión compartida por USB» en el teléfono."
+        case .noRNDISDeviceDetected: return "No se encontró ningún teléfono o dispositivo. Conéctalo con un cable de datos y activa la «Conexión compartida por USB» en el teléfono."
         case .interfaceLabel: return "Interfaz"
-        case .interfaceCreating: return "Creando…"
         case .connectDisabledHint: return "Conecta primero un dispositivo con la conexión compartida por USB activada"
+        case .dismiss: return "Descartar"
+        case .sessionFailedTitle: return "La conexión terminó"
+        case .sessionFailureDisconnected: return "El dispositivo se desconectó. Revisa el cable y que la conexión compartida por USB siga activada, y vuelve a conectar."
+        case .sessionFailureAccessDenied: return "macOS no permitió el acceso al dispositivo. Puede que otra app o controlador lo esté usando."
+        case .sessionFailureBusy: return "Otra app está usando el dispositivo. Ciérrala y vuelve a conectar."
+        case .sessionFailureTimedOut: return "El dispositivo dejó de responder. Desconéctalo, vuelve a enchufarlo y conecta de nuevo."
+        case .detailsLabel: return "Detalles"
+        case .done: return "Listo"
+        case .simpleNoDevice: return "Sin dispositivo"
+        case .panelNeedsSetup: return "TetherKitNext aún no está configurado. Termínalo en la ventana."
+        case .simpleNoDeviceHint: return "Conecta tu teléfono y activa la conexión compartida por USB"
+        case .simpleDeviceReady: return "Listo para conectar"
+        case .simpleChooseDevice: return "Elegir un dispositivo"
+        case .simpleUseAddress: return "Usar %1$@ en esta sesión"
+        case .simpleNeedsAddress: return "Este dispositivo necesita una dirección. Configúrala en los ajustes de red."
+        case .simpleOpenNetworkSettings: return "Ajustes de red…"
+        case .autoConnectToggle: return "Conectar automáticamente"
+        case .autoConnectHelp: return "Solo si este Mac no tiene Wi-Fi ni Ethernet, una vez por conexión."
+        case .autoConnectWaiting: return "No se conecta automáticamente: este Mac ya tiene Wi-Fi o Ethernet."
+        case .powerButtonLabel: return "Conexión"
         case .throughputSectionTitle: return "Rendimiento"
-        case .throughputLive: return "En vivo"
-        case .throughputDownstream: return "Bajada (dispositivo -> Mac)"
-        case .throughputUpstream: return "Subida (Mac -> dispositivo)"
         case .throughputDownstreamFPS: return "Tasa de tramas de bajada"
         case .throughputUpstreamFPS: return "Tasa de tramas de subida"
         case .chartTime: return "Tiempo"
         case .chartRate: return "Velocidad"
         case .chartDirection: return "Dirección"
         case .throughputCollecting: return "Recopilando…"
-        case .throughputPlaceholder: return "El rendimiento en tiempo real aparecerá una vez te conectes"
         case .totalDownstream: return "Bajada total"
         case .totalUpstream: return "Subida total"
         case .downstreamFrames: return "Tramas de bajada"
@@ -765,6 +966,12 @@ extension L10nKey {
         case .upstreamDropped: return "Subida descartada"
         case .kernelDrops: return "Descartes de kernel"
         case .transmitBackpressure: return "Retropresión TX"
+        case .powerConnecting: return "Conectando…"
+        case .powerDisconnecting: return "Desconectando…"
+        case .simpleNoAddressHint: return "Este dispositivo no le dio una dirección a tu Mac."
+        case .setupHelperPlain: return "TetherKitNext necesita un pequeño ayudante en segundo plano para crear la conexión de red. macOS te pedirá que lo permitas una vez."
+        case .setupLearnMore: return "Más información"
+        case .autoConnectHelpDetail: return "Conecta cuando enchufas un dispositivo, pero solo si este Mac no tiene conexión Wi-Fi ni Ethernet. Una vez por conexión: si desconectas, sigue desconectado hasta que lo vuelvas a enchufar."
         }
     }
 
@@ -798,6 +1005,12 @@ extension L10nKey {
         case .donationExplanation: return "Issen Software Group 仅由我一人管理，目前软件依赖赞助来维持开发。在 Issen Software Group 达成特定目标和收入后，免费应用将不再请求赞助。"
         case .donateViaPayPal: return "通过 PayPal 赞助"
         case .copyPayPalEmail: return "复制 PayPal 邮箱 (juanesgtgt2@gmail.com)"
+        case .supportTitle: return "觉得 TetherKitNext 有用吗？"
+        case .supportBody: return "它是免费的，由一个人开发。一笔小额赞助可以帮助它持续下去。"
+        case .supportUpdatedTitle: return "已更新到 TetherKitNext %@"
+        case .supportUpdatedBody: return "感谢更新。如果这个应用对你有用，一笔小额赞助可以支持下一个版本的开发。"
+        case .supportFooter: return "已更新到 %@ · 支持开发"
+        case .supportHide: return "隐藏，直到下一次更新"
         case .licensesTitle: return "开源许可证"
         case .licensesDone: return "完成"
         case .licensesTabNotices: return "声明"
@@ -872,6 +1085,36 @@ extension L10nKey {
         case .paneNetwork: return "网络"
         case .paneActivity: return "日志"
         case .paneSettings: return "设置"
+        case .paneInterfaces: return "网络接口"
+        case .sidebarAdvancedSection: return "高级"
+        case .settingsAdvancedTools: return "显示高级工具"
+        case .settingsAdvancedToolsHelp: return "在侧栏添加“高级”分区，提供网络诊断工具。只读，不影响共享网络的使用。"
+        case .interfacesTitle: return "网络接口"
+        case .interfacesSubtitle: return "本机所有网络接口的地址与实时流量，数据来自系统计数器。"
+        case .interfacesShowInactive: return "显示未活动的接口"
+        case .interfacesEmpty: return "没有活动的接口"
+        case .interfaceNoAddress: return "无地址"
+        case .interfaceActive: return "活动"
+        case .interfaceInactive: return "未活动"
+        case .closeWindow: return "关闭窗口"
+        case .statusConnectedLocal: return "已连接 · 本地设备"
+        case .linkWaitingTitle: return "正在等待地址"
+        case .linkWaitingBody: return "设备还没有给这台 Mac 分配地址。手机可能需要几秒钟，此处会自动更新。"
+        case .linkLocalTitle: return "已连接本地设备"
+        case .linkLocalBody: return "该设备提供的是一条私有链路，而不是互联网连接，因此 Mac 仍通过 Wi-Fi 或以太网上网。与该设备配合使用的应用现在已可访问它。"
+        case .linkThisMac: return "这台 Mac"
+        case .linkDevice: return "设备"
+        case .linkPeerUnknown: return "尚未发现"
+        case .linkSelfAssignedNote: return "设备没有 DHCP 服务器，因此双方使用自动分配的链路本地地址（169.254.x.x）。"
+        case .linkSessionOnlyNote: return "正在使用仅限本次连接的地址，已保存的网络设置不会改变。"
+        case .linkRetryAutomatic: return "重新尝试自动配置"
+        case .linkNoAddressTitle: return "设备未分配地址"
+        case .linkNoAddressBody: return "设备没有分配地址。如果它使用固定地址，请给这台 Mac 设置一个同网段的地址。仅对本次连接生效。"
+        case .linkUseAddress: return "使用此地址"
+        case .linkAddressPlaceholder: return "例如 192.168.1.10"
+        case .linkNoAddressPhoneHint: return "连接的是手机？请确认已开启 USB 网络共享。如果稍后获得地址，此处会自动更新。"
+        case .linkRouteAllSkipped: return "“让所有流量默认走这张网卡”未生效：该设备没有网关。"
+        case .helperRequestTimedOut: return "它没有及时响应"
         case .configureNetwork: return "配置…"
         case .setupTitle: return "欢迎使用 TetherKitNext"
         case .setupSubtitle: return "只需几步，就能把 Android 手机的 USB 网络共享变成 Mac 上的一张网卡。"
@@ -887,6 +1130,12 @@ extension L10nKey {
         case .launchAtLoginFailed: return "无法更改登录项：%@"
         case .settingsUpdatesSection: return "更新"
         case .autoCheckUpdates: return "每天自动检查更新"
+        case .updateChannel: return "接收的版本"
+        case .updateChannelStable: return "稳定版"
+        case .updateChannelDevelopment: return "开发版"
+        case .updateChannelStableHelp: return "仅接收正式发布的版本。"
+        case .updateChannelDevelopmentHelp: return "同时接收尚未完成的测试版本，可能存在问题。"
+        case .updateChannelReturnHelp: return "在下一个稳定版发布之前，你会继续使用当前测试版本，之后再更新到稳定版。"
         case .checkNow: return "立即检查"
         case .currentVersion: return "当前版本 %@"
         case .settingsAboutSection: return "关于"
@@ -896,6 +1145,18 @@ extension L10nKey {
         case .madeByVendor: return "由 Issen Software Group 开发"
         case .aboutApp: return "关于 TetherKitNext"
         case .showLicenses: return "查看许可证"
+        case .uninstallAppButton: return "卸载 TetherKitNext…"
+        case .uninstallAppHelp: return "移除此 App 及其在这台 Mac 上留下的所有内容。"
+        case .uninstallAppProgress: return "正在卸载…"
+        case .uninstallAppTitle: return "要彻底卸载 TetherKitNext 吗？"
+        case .uninstallAppMessage: return "将移除后台组件、虚拟网卡、tetherkitnext-cli 命令、你的设置、权限、缓存和报告，以及 App 本身：\n\n%@\n\n随后 TetherKitNext 会退出。此操作无法撤销。"
+        case .uninstallAppTitleLeft: return "无法彻底删除 TetherKitNext"
+        case .uninstallAppCopiesLeft: return "其他内容均已移除，但 macOS 不允许删除以下副本，请将其拖到废纸篓：\n\n%@"
+        case .uninstallNeedsComponent: return "tetherkitnext-cli 命令只能由后台组件移除。请启用后台组件后再次卸载。"
+        case .uninstallCommandLineRunning: return "tetherkitnext-cli 正在“终端”窗口中连接。请按 Control-C 停止后再次卸载。"
+        case .uninstallNetworkServiceLeft: return "macOS 不允许移除 TetherKitNext 网络服务，其他内容均未删除。请重试，或在“系统设置”›“网络”中移除。"
+        case .authPromptUninstall: return "TetherKitNext 需要管理员权限来移除它在这台 Mac 上安装的所有内容。"
+        case .presenceReasonUninstall: return "彻底卸载 TetherKitNext"
         case .autoConfigureNetwork: return "连接后自动配置网络"
         case .autoConfigureNetworkHelp: return "连接成功后立即应用“网络”页选择的方式（默认自动 DHCP），无需再点“应用”。"
         case .statusDisconnected: return "未连接"
@@ -918,7 +1179,6 @@ extension L10nKey {
         case .updateCheckFailed: return "无法完成检查：%@"
         case .updateDevBuild: return "这是开发构建（没有版本号），无从比较。"
         case .uninstallWhileRunningWarning: return "当前连接会被断开、虚拟网卡销毁。"
-        case .helperComponentVersion: return "特权组件 · %@"
         case .helperVersionMismatch: return "特权组件 %1$@ · App %2$@"
         case .helperUpdateBadge: return "有新版 %@"
         case .checkingHelper: return "正在检查特权组件……"
@@ -960,15 +1220,16 @@ extension L10nKey {
         case .logRepeatTooltip: return "这句话连续出现了 %1$ld 次，首次在 %2$@"
         case .downstreamShort: return "下行"
         case .upstreamShort: return "上行"
-        case .noIPConfigured: return "未配置 IP"
-        case .menuBarNoDevice: return "未检测到设备。用数据线连接手机并开启 USB 网络共享。"
-        case .menuBarReady: return "已就绪：%@。打开主窗口即可连接。"
+        case .menuSettings: return "设置…"
+        case .simpleReadyHint: return "按下按钮即可在这台 Mac 上使用"
+        case .deviceAdvancedOptions: return "高级选项"
+        case .networkPendingChanges: return "更改尚未生效。点按“应用”即可生效。"
         case .openMainWindow: return "打开主窗口"
         case .quit: return "退出"
         case .quitTooltip: return "退出只是关闭界面，已建立的连接会继续运行。"
         case .dnsEffectivenessTooltip: return "静态模式下 DNS 是否生效取决于系统的解析器管理，请以「当前生效」里的回读结果为准。"
         case .ipModeLabel: return "上网方式"
-        case .connectBeforeConfiguring: return "连接设备后才能配置网络"
+        case .connectBeforeConfiguring: return "设置已保存，设备连接后自动应用"
         case .dhcpHelp: return "由系统向设备申请地址，DNS 与路由都自动配好"
         case .dhcpTooltip: return "绝大多数手机的 USB 网络共享都自带 DHCP 服务器，这是推荐选项。应用后最多等待 10 秒；超时通常意味着设备侧没有开启网络共享。"
         case .routerOptional: return "可留空"
@@ -983,25 +1244,37 @@ extension L10nKey {
         case .primaryDefaultRoute: return "主默认路由"
         case .notEffective: return "未生效"
         case .noAddressYet: return "%@ 目前没有 IP 地址。选择上网方式后点「应用」。"
-        case .linkUp: return "链路已连通"
-        case .linkDown: return "链路未连通"
         case .transferPaused: return "已暂停搬运"
-        case .pendingDevice: return "待连接：%@"
-        case .noRNDISDeviceDetected: return "没有检测到 RNDIS 设备。请用数据线连接手机，并在手机上打开「USB 网络共享」。"
+        case .noRNDISDeviceDetected: return "没有找到手机或设备。请用数据线连接，并在手机上打开「USB 网络共享」。"
         case .interfaceLabel: return "网卡"
-        case .interfaceCreating: return "创建中…"
         case .connectDisabledHint: return "先连接一台开启了 USB 网络共享的设备"
+        case .dismiss: return "关闭"
+        case .sessionFailedTitle: return "连接已结束"
+        case .sessionFailureDisconnected: return "设备已断开。请检查数据线，并确认 USB 网络共享仍处于开启状态，然后重新连接。"
+        case .sessionFailureAccessDenied: return "macOS 未允许访问该设备，可能有其他应用或驱动正在使用它。"
+        case .sessionFailureBusy: return "另一个应用正在使用该设备。请退出该应用后重新连接。"
+        case .sessionFailureTimedOut: return "设备已停止响应。请拔下后重新插入，然后再次连接。"
+        case .detailsLabel: return "详细信息"
+        case .done: return "完成"
+        case .simpleNoDevice: return "没有设备"
+        case .panelNeedsSetup: return "TetherKitNext 尚未完成设置，请在窗口中继续。"
+        case .simpleNoDeviceHint: return "插入手机并开启 USB 网络共享"
+        case .simpleDeviceReady: return "可以连接"
+        case .simpleChooseDevice: return "选择设备"
+        case .simpleUseAddress: return "本次会话使用 %1$@"
+        case .simpleNeedsAddress: return "该设备需要一个地址，请在网络设置中设置。"
+        case .simpleOpenNetworkSettings: return "网络设置…"
+        case .autoConnectToggle: return "自动连接"
+        case .autoConnectHelp: return "仅在本 Mac 没有 Wi-Fi 或以太网时，每次插入只连接一次。"
+        case .autoConnectWaiting: return "未自动连接：本 Mac 已连接 Wi-Fi 或以太网。"
+        case .powerButtonLabel: return "连接"
         case .throughputSectionTitle: return "吞吐"
-        case .throughputLive: return "实时"
-        case .throughputDownstream: return "下行（设备 → 本机）"
-        case .throughputUpstream: return "上行（本机 → 设备）"
         case .throughputDownstreamFPS: return "下行帧率"
         case .throughputUpstreamFPS: return "上行帧率"
         case .chartTime: return "时间"
         case .chartRate: return "速率"
         case .chartDirection: return "方向"
         case .throughputCollecting: return "正在采集…"
-        case .throughputPlaceholder: return "连接后显示实时吞吐"
         case .totalDownstream: return "累计下行"
         case .totalUpstream: return "累计上行"
         case .downstreamFrames: return "下行帧数"
@@ -1010,6 +1283,12 @@ extension L10nKey {
         case .upstreamDropped: return "上行丢弃"
         case .kernelDrops: return "内核丢包"
         case .transmitBackpressure: return "发送背压"
+        case .powerConnecting: return "正在连接…"
+        case .powerDisconnecting: return "正在断开…"
+        case .simpleNoAddressHint: return "该设备没有给你的 Mac 分配地址。"
+        case .setupHelperPlain: return "TetherKitNext 需要一个小型后台组件来创建网络连接。macOS 会请你允许它一次。"
+        case .setupLearnMore: return "了解更多"
+        case .autoConnectHelpDetail: return "插入设备时自动连接，但仅在本 Mac 没有 Wi-Fi 或以太网连接时。每次插入只连接一次：断开后会保持断开，直到重新插入。"
         }
     }
 
@@ -1043,6 +1322,12 @@ extension L10nKey {
         case .donationExplanation: return "Issen Software Group は私一人で運営されており、現時点では開発を継続するために寄付に依存しています。Issen Software Group が一定の目標と収入を達成した後は、無料アプリでの寄付のお願いを終了します。"
         case .donateViaPayPal: return "PayPal で寄付"
         case .copyPayPalEmail: return "PayPal メールをコピー (juanesgtgt2@gmail.com)"
+        case .supportTitle: return "TetherKitNext は役に立っていますか？"
+        case .supportBody: return "無料で、一人で開発しています。少額の寄付が開発の継続を支えます。"
+        case .supportUpdatedTitle: return "TetherKitNext %@ にアップデートしました"
+        case .supportUpdatedBody: return "アップデートありがとうございます。アプリが役に立っているなら、少額の寄付が次のリリースを支えます。"
+        case .supportFooter: return "%@ にアップデート · 開発を支援"
+        case .supportHide: return "次のアップデートまで非表示"
         case .licensesTitle: return "オープンソースライセンス"
         case .licensesDone: return "完了"
         case .licensesTabNotices: return "通知"
@@ -1117,6 +1402,36 @@ extension L10nKey {
         case .paneNetwork: return "ネットワーク"
         case .paneActivity: return "アクティビティ"
         case .paneSettings: return "設定"
+        case .paneInterfaces: return "インターフェイス"
+        case .sidebarAdvancedSection: return "詳細"
+        case .settingsAdvancedTools: return "詳細ツールを表示"
+        case .settingsAdvancedToolsHelp: return "サイドバーにネットワーク診断用の「詳細」セクションを追加します。読み取り専用で、テザリングの動作は変わりません。"
+        case .interfacesTitle: return "ネットワークインターフェイス"
+        case .interfacesSubtitle: return "この Mac のすべてのインターフェイスのアドレスとリアルタイムの通信量（システムのカウンタから取得）。"
+        case .interfacesShowInactive: return "非アクティブも表示"
+        case .interfacesEmpty: return "アクティブなインターフェイスはありません"
+        case .interfaceNoAddress: return "アドレスなし"
+        case .interfaceActive: return "アクティブ"
+        case .interfaceInactive: return "非アクティブ"
+        case .closeWindow: return "ウインドウを閉じる"
+        case .statusConnectedLocal: return "接続済み · ローカルデバイス"
+        case .linkWaitingTitle: return "アドレスを待っています"
+        case .linkWaitingBody: return "デバイスはまだこの Mac にアドレスを割り当てていません。電話では数秒かかることがあります。この表示は自動で更新されます。"
+        case .linkLocalTitle: return "ローカルデバイスに接続しました"
+        case .linkLocalBody: return "このデバイスはインターネット接続ではなく専用のリンクを提供するため、Mac は引き続き Wi-Fi または Ethernet でインターネットに接続します。デバイス用のアプリから今すぐアクセスできます。"
+        case .linkThisMac: return "この Mac"
+        case .linkDevice: return "デバイス"
+        case .linkPeerUnknown: return "まだ検出されていません"
+        case .linkSelfAssignedNote: return "デバイスに DHCP サーバがないため、双方が自動のリンクローカルアドレス（169.254.x.x）を使用しています。"
+        case .linkSessionOnlyNote: return "この接続だけに設定したアドレスを使用しています。保存済みのネットワーク設定は変更されません。"
+        case .linkRetryAutomatic: return "自動設定を再試行"
+        case .linkNoAddressTitle: return "デバイスからアドレスが割り当てられていません"
+        case .linkNoAddressBody: return "デバイスはアドレスを割り当てていません。固定アドレスを使うデバイスなら、同じネットワーク内のアドレスをこの Mac に設定してください。この接続にのみ適用されます。"
+        case .linkUseAddress: return "このアドレスを使用"
+        case .linkAddressPlaceholder: return "例: 192.168.1.10"
+        case .linkNoAddressPhoneHint: return "電話を接続していますか？USB テザリングがオンになっているか確認してください。後からアドレスが届けば自動で更新されます。"
+        case .linkRouteAllSkipped: return "「すべての通信をこのインターフェース経由にする」は適用されません：このデバイスにはルータがありません。"
+        case .helperRequestTimedOut: return "時間内に応答がありませんでした"
         case .configureNetwork: return "設定…"
         case .setupTitle: return "TetherKitNext へようこそ"
         case .setupSubtitle: return "いくつかのステップで、Android スマホの USB テザリングを Mac のネットワークインターフェースに変換できます。"
@@ -1132,6 +1447,12 @@ extension L10nKey {
         case .launchAtLoginFailed: return "ログイン項目を変更できませんでした: %@"
         case .settingsUpdatesSection: return "アップデート"
         case .autoCheckUpdates: return "毎日アップデートを確認"
+        case .updateChannel: return "受け取るバージョン"
+        case .updateChannelStable: return "安定版"
+        case .updateChannelDevelopment: return "開発版"
+        case .updateChannelStableHelp: return "完成したバージョンのみを受け取ります。"
+        case .updateChannelDevelopmentHelp: return "完成前のテスト版も受け取ります。不具合がある場合があります。"
+        case .updateChannelReturnHelp: return "次の安定版が公開されるまでこのテスト版を使い、公開後に安定版へアップデートします。"
         case .checkNow: return "今すぐ確認"
         case .currentVersion: return "現在のバージョン %@"
         case .settingsAboutSection: return "情報"
@@ -1141,6 +1462,18 @@ extension L10nKey {
         case .madeByVendor: return "Issen Software Group 製"
         case .aboutApp: return "TetherKitNext について"
         case .showLicenses: return "ライセンスを表示"
+        case .uninstallAppButton: return "TetherKitNext をアンインストール…"
+        case .uninstallAppHelp: return "アプリと、この Mac に残したものをすべて削除します。"
+        case .uninstallAppProgress: return "アンインストール中…"
+        case .uninstallAppTitle: return "TetherKitNext を完全にアンインストールしますか？"
+        case .uninstallAppMessage: return "バックグラウンドコンポーネント、仮想インターフェース、tetherkitnext-cli コマンド、設定、権限、キャッシュ、レポート、およびアプリを削除します：\n\n%@\n\nその後 TetherKitNext は終了します。この操作は取り消せません。"
+        case .uninstallAppTitleLeft: return "TetherKitNext を完全には削除できませんでした"
+        case .uninstallAppCopiesLeft: return "ほかのものはすべて削除しましたが、macOS が次のコピーの削除を許可しませんでした。ゴミ箱にドラッグしてください：\n\n%@"
+        case .uninstallNeedsComponent: return "tetherkitnext-cli コマンドはバックグラウンドコンポーネントでのみ削除できます。有効にしてから、もう一度アンインストールしてください。"
+        case .uninstallCommandLineRunning: return "tetherkitnext-cli がターミナルで接続中です。Control-C で停止してから、もう一度アンインストールしてください。"
+        case .uninstallNetworkServiceLeft: return "macOS が TetherKitNext のネットワークサービスの削除を許可しませんでした。ほかには何も削除していません。もう一度試すか、システム設定 › ネットワークで削除してください。"
+        case .authPromptUninstall: return "この Mac にインストールしたものをすべて削除するには、TetherKitNext に管理者権限が必要です。"
+        case .presenceReasonUninstall: return "TetherKitNext を完全にアンインストールする"
         case .autoConfigureNetwork: return "接続時にネットワークを自動設定"
         case .autoConfigureNetworkHelp: return "接続後、「ネットワーク」タブで選択した方式 (デフォルトは自動 DHCP) を直ちに適用し、追加の操作なしですぐに通信できるようにします。"
         case .statusDisconnected: return "未接続"
@@ -1163,7 +1496,6 @@ extension L10nKey {
         case .updateCheckFailed: return "確認を完了できませんでした: %@"
         case .updateDevBuild: return "これはバージョン番号のない開発用ビルドのため、比較対象がありません。"
         case .uninstallWhileRunningWarning: return "現在の接続は切断され、仮想インターフェースは破棄されます。"
-        case .helperComponentVersion: return "ヘルパー · %@"
         case .helperVersionMismatch: return "ヘルパー %1$@ · アプリ %2$@"
         case .helperUpdateBadge: return "%@ が利用可能"
         case .checkingHelper: return "特権ヘルパーを確認中…"
@@ -1205,15 +1537,16 @@ extension L10nKey {
         case .logRepeatTooltip: return "この行は連続して %1$ld 回発生しました (最初: %2$@)"
         case .downstreamShort: return "下り"
         case .upstreamShort: return "上り"
-        case .noIPConfigured: return "IP 未設定"
-        case .menuBarNoDevice: return "デバイスが検出されませんでした。データ通信対応ケーブルでスマホを接続し、USB テザリングをオンにしてください。"
-        case .menuBarReady: return "準備完了: %@。メインウィンドウを開いて接続してください。"
+        case .menuSettings: return "設定…"
+        case .simpleReadyHint: return "ボタンを押すとこの Mac で使えます"
+        case .deviceAdvancedOptions: return "詳細オプション"
+        case .networkPendingChanges: return "変更はまだ反映されていません。「適用」をクリックすると反映されます。"
         case .openMainWindow: return "メインウィンドウを開く"
         case .quit: return "終了"
         case .quitTooltip: return "終了してもインターフェースが閉じるだけで、確立された接続は継続します。"
         case .dnsEffectivenessTooltip: return "静的モードでは DNS が有効になるかどうかはシステムのリゾルバーに依存するため、「現在有効」に表示される値を参照してください。"
         case .ipModeLabel: return "IPv4 の設定"
-        case .connectBeforeConfiguring: return "ネットワークを設定する前にデバイスを接続してください"
+        case .connectBeforeConfiguring: return "設定は保存され、デバイスの接続時に自動で適用されます"
         case .dhcpHelp: return "システムがデバイスにアドレスを要求し、DNS とルートが自動的に設定されます"
         case .dhcpTooltip: return "ほぼすべてのスマホの USB テザリングは独自の DHCP サーバーを備えているため、これが推奨設定です。適用には最大 10 秒待機します。タイムアウトは通常、端末側でテザリングが無効であることを意味します。"
         case .routerOptional: return "任意"
@@ -1228,25 +1561,37 @@ extension L10nKey {
         case .primaryDefaultRoute: return "プライマリデフォルトルート"
         case .notEffective: return "無効"
         case .noAddressYet: return "%@ にはまだ IP アドレスがありません。設定を選択して「適用」をクリックしてください。"
-        case .linkUp: return "リンクアップ"
-        case .linkDown: return "リンクダウン"
         case .transferPaused: return "転送一時停止中"
-        case .pendingDevice: return "接続待機中: %@"
-        case .noRNDISDeviceDetected: return "RNDIS デバイスが検出されませんでした。データ通信対応ケーブルでスマホを接続し、スマホで「USB テザリング」をオンにしてください。"
+        case .noRNDISDeviceDetected: return "スマホやデバイスが見つかりません。データ通信対応ケーブルで接続し、スマホで「USB テザリング」をオンにしてください。"
         case .interfaceLabel: return "インターフェース"
-        case .interfaceCreating: return "作成中…"
         case .connectDisabledHint: return "先に USB テザリングをオンにしたデバイスを接続してください"
+        case .dismiss: return "閉じる"
+        case .sessionFailedTitle: return "接続が終了しました"
+        case .sessionFailureDisconnected: return "デバイスが切断されました。ケーブルと USB テザリングがオンのままか確認してから、再接続してください。"
+        case .sessionFailureAccessDenied: return "macOS がデバイスへのアクセスを許可しませんでした。別のアプリやドライバが使用している可能性があります。"
+        case .sessionFailureBusy: return "別のアプリがデバイスを使用しています。そのアプリを終了してから再接続してください。"
+        case .sessionFailureTimedOut: return "デバイスが応答しなくなりました。抜き差ししてから再接続してください。"
+        case .detailsLabel: return "詳細"
+        case .done: return "完了"
+        case .simpleNoDevice: return "デバイスなし"
+        case .panelNeedsSetup: return "TetherKitNext の設定がまだ完了していません。ウィンドウで続けてください。"
+        case .simpleNoDeviceHint: return "スマートフォンを接続して USB テザリングをオンにしてください"
+        case .simpleDeviceReady: return "接続できます"
+        case .simpleChooseDevice: return "デバイスを選択"
+        case .simpleUseAddress: return "このセッションで %1$@ を使用"
+        case .simpleNeedsAddress: return "このデバイスにはアドレスが必要です。ネットワーク設定で設定してください。"
+        case .simpleOpenNetworkSettings: return "ネットワーク設定…"
+        case .autoConnectToggle: return "自動的に接続"
+        case .autoConnectHelp: return "この Mac に Wi-Fi も Ethernet もない場合のみ、接続ごとに 1 回。"
+        case .autoConnectWaiting: return "自動接続していません：この Mac はすでに Wi-Fi または Ethernet に接続しています。"
+        case .powerButtonLabel: return "接続"
         case .throughputSectionTitle: return "スループット"
-        case .throughputLive: return "リアルタイム"
-        case .throughputDownstream: return "下り (デバイス -> Mac)"
-        case .throughputUpstream: return "上り (Mac -> デバイス)"
         case .throughputDownstreamFPS: return "下りフレームレート"
         case .throughputUpstreamFPS: return "上りフレームレート"
         case .chartTime: return "時間"
         case .chartRate: return "レート"
         case .chartDirection: return "方向"
         case .throughputCollecting: return "収集中…"
-        case .throughputPlaceholder: return "接続後にリアルタイムスループットが表示されます"
         case .totalDownstream: return "合計下り"
         case .totalUpstream: return "合計上り"
         case .downstreamFrames: return "下りフレーム数"
@@ -1255,6 +1600,12 @@ extension L10nKey {
         case .upstreamDropped: return "上りドロップ"
         case .kernelDrops: return "カーネルドロップ"
         case .transmitBackpressure: return "送信バックプレッシャー"
+        case .powerConnecting: return "接続中…"
+        case .powerDisconnecting: return "切断中…"
+        case .simpleNoAddressHint: return "このデバイスは Mac にアドレスを割り当てませんでした。"
+        case .setupHelperPlain: return "TetherKitNext はネットワーク接続を作成するために、小さなバックグラウンドコンポーネントを必要とします。macOS が一度だけ許可を求めます。"
+        case .setupLearnMore: return "詳しく見る"
+        case .autoConnectHelpDetail: return "デバイスを接続したときに自動で接続します。ただし、この Mac に Wi-Fi または Ethernet の接続がない場合のみです。接続ごとに 1 回：切断すると、差し直すまで切断されたままです。"
         }
     }
 
@@ -1288,6 +1639,12 @@ extension L10nKey {
         case .donationExplanation: return "Issen Software Group wird allein von mir betrieben, und derzeit ist die Software auf Spenden angewiesen, um die Entwicklung am Leben zu erhalten. Sobald Issen Software Group bestimmte Ziele und Einnahmen erreicht hat, werden die kostenlosen Apps nicht mehr um Spenden bitten."
         case .donateViaPayPal: return "Mit PayPal spenden"
         case .copyPayPalEmail: return "PayPal-E-Mail kopieren (juanesgtgt2@gmail.com)"
+        case .supportTitle: return "Ist TetherKitNext für Sie nützlich?"
+        case .supportBody: return "Die App ist kostenlos und wird von einer Person entwickelt. Eine kleine Spende hilft, sie weiterzuführen."
+        case .supportUpdatedTitle: return "Auf TetherKitNext %@ aktualisiert"
+        case .supportUpdatedBody: return "Danke fürs Aktualisieren. Wenn Ihnen die App nützt, hilft eine kleine Spende, die nächste Version zu finanzieren."
+        case .supportFooter: return "Auf %@ aktualisiert · Entwicklung unterstützen"
+        case .supportHide: return "Bis zum nächsten Update ausblenden"
         case .licensesTitle: return "Open-Source-Lizenzen"
         case .licensesDone: return "Fertig"
         case .licensesTabNotices: return "Hinweise"
@@ -1362,6 +1719,36 @@ extension L10nKey {
         case .paneNetwork: return "Netzwerk"
         case .paneActivity: return "Aktivität"
         case .paneSettings: return "Einstellungen"
+        case .paneInterfaces: return "Schnittstellen"
+        case .sidebarAdvancedSection: return "Erweitert"
+        case .settingsAdvancedTools: return "Erweiterte Werkzeuge anzeigen"
+        case .settingsAdvancedToolsHelp: return "Fügt der Seitenleiste einen Bereich „Erweitert“ mit Netzwerkdiagnose hinzu. Nur lesend; das Tethering funktioniert in beiden Fällen gleich."
+        case .interfacesTitle: return "Netzwerkschnittstellen"
+        case .interfacesSubtitle: return "Alle Schnittstellen dieses Macs mit Adressen und Live-Datenverkehr, gelesen aus den Systemzählern."
+        case .interfacesShowInactive: return "Inaktive anzeigen"
+        case .interfacesEmpty: return "Keine aktiven Schnittstellen"
+        case .interfaceNoAddress: return "Keine Adresse"
+        case .interfaceActive: return "Aktiv"
+        case .interfaceInactive: return "Inaktiv"
+        case .closeWindow: return "Fenster schließen"
+        case .statusConnectedLocal: return "Verbunden · lokales Gerät"
+        case .linkWaitingTitle: return "Warte auf eine Adresse"
+        case .linkWaitingBody: return "Das Gerät hat diesem Mac noch keine Adresse zugewiesen. Telefone brauchen manchmal ein paar Sekunden; die Anzeige aktualisiert sich von selbst."
+        case .linkLocalTitle: return "Lokales Gerät verbunden"
+        case .linkLocalBody: return "Dieses Gerät bietet eine private Verbindung, keinen Internetzugang. Dein Mac nutzt für das Internet weiterhin WLAN oder Ethernet. Apps für das Gerät können es jetzt erreichen."
+        case .linkThisMac: return "Dieser Mac"
+        case .linkDevice: return "Gerät"
+        case .linkPeerUnknown: return "Noch nicht erkannt"
+        case .linkSelfAssignedNote: return "Das Gerät hat keinen DHCP-Server, daher verwenden beide Seiten automatische Link-Local-Adressen (169.254.x.x)."
+        case .linkSessionOnlyNote: return "Es wird eine nur für diese Verbindung gesetzte Adresse verwendet. Deine gespeicherten Netzwerkeinstellungen bleiben unverändert."
+        case .linkRetryAutomatic: return "Automatisch erneut versuchen"
+        case .linkNoAddressTitle: return "Keine Adresse vom Gerät"
+        case .linkNoAddressBody: return "Das Gerät vergibt keine Adresse. Nutzt es eine feste Adresse, gib diesem Mac eine im selben Netz. Das gilt nur für diese Verbindung."
+        case .linkUseAddress: return "Diese Adresse verwenden"
+        case .linkAddressPlaceholder: return "z. B. 192.168.1.10"
+        case .linkNoAddressPhoneHint: return "Verbindest du ein Telefon? Prüfe, ob USB-Tethering eingeschaltet ist. Kommt die Adresse später, aktualisiert sich die Anzeige von selbst."
+        case .linkRouteAllSkipped: return "„Gesamten Datenverkehr über diese Schnittstelle leiten“ wird nicht angewendet: Dieses Gerät hat keinen Router."
+        case .helperRequestTimedOut: return "er hat nicht rechtzeitig geantwortet"
         case .configureNetwork: return "Konfigurieren…"
         case .setupTitle: return "Willkommen bei TetherKitNext"
         case .setupSubtitle: return "Mit wenigen Schritten wird das USB-Tethering Ihres Android-Telefons zu einer Netzwerkschnittstelle auf Ihrem Mac."
@@ -1377,6 +1764,12 @@ extension L10nKey {
         case .launchAtLoginFailed: return "Anmeldeobjekt konnte nicht geändert werden: %@"
         case .settingsUpdatesSection: return "Updates"
         case .autoCheckUpdates: return "Täglich nach Updates suchen"
+        case .updateChannel: return "Versionen erhalten"
+        case .updateChannelStable: return "Stabil"
+        case .updateChannelDevelopment: return "Entwicklung"
+        case .updateChannelStableHelp: return "Nur fertige Versionen."
+        case .updateChannelDevelopmentHelp: return "Auch Testversionen, bevor sie fertig sind. Sie können Fehler enthalten."
+        case .updateChannelReturnHelp: return "Du behältst diese Testversion, bis die nächste stabile Version erscheint, und wechselst dann zu ihr."
         case .checkNow: return "Jetzt prüfen"
         case .currentVersion: return "Aktuelle Version %@"
         case .settingsAboutSection: return "Über"
@@ -1386,6 +1779,18 @@ extension L10nKey {
         case .madeByVendor: return "Entwickelt von Issen Software Group"
         case .aboutApp: return "Über TetherKitNext"
         case .showLicenses: return "Lizenzen anzeigen"
+        case .uninstallAppButton: return "TetherKitNext deinstallieren…"
+        case .uninstallAppHelp: return "Entfernt die App und alles, was sie auf diesem Mac hinterlassen hat."
+        case .uninstallAppProgress: return "Wird deinstalliert…"
+        case .uninstallAppTitle: return "TetherKitNext vollständig deinstallieren?"
+        case .uninstallAppMessage: return "Entfernt werden die Hintergrundkomponente, die virtuelle Schnittstelle, der Befehl tetherkitnext-cli, deine Einstellungen, Berechtigungen, Caches und Berichte sowie die App:\n\n%@\n\nDanach wird TetherKitNext beendet. Das lässt sich nicht widerrufen."
+        case .uninstallAppTitleLeft: return "TetherKitNext konnte nicht vollständig gelöscht werden"
+        case .uninstallAppCopiesLeft: return "Alles andere ist entfernt, aber macOS hat das Löschen dieser Kopien nicht erlaubt. Ziehe sie in den Papierkorb:\n\n%@"
+        case .uninstallNeedsComponent: return "Der Befehl tetherkitnext-cli kann nur von der Hintergrundkomponente entfernt werden. Aktiviere sie und deinstalliere erneut."
+        case .uninstallCommandLineRunning: return "tetherkitnext-cli ist in einem Terminal-Fenster verbunden. Beende es mit Control-C und deinstalliere erneut."
+        case .uninstallNetworkServiceLeft: return "macOS hat das Entfernen des Netzwerkdienstes von TetherKitNext nicht erlaubt. Sonst wurde nichts gelöscht. Versuche es erneut oder entferne ihn unter Systemeinstellungen › Netzwerk."
+        case .authPromptUninstall: return "TetherKitNext benötigt Administratorrechte, um alles zu entfernen, was es auf diesem Mac installiert hat."
+        case .presenceReasonUninstall: return "TetherKitNext vollständig deinstallieren"
         case .autoConfigureNetwork: return "Netzwerk beim Verbinden automatisch konfigurieren"
         case .autoConfigureNetworkHelp: return "Wendet den auf der Netzwerk-Seite gewählten Modus (standardmäßig DHCP) direkt nach dem Verbinden an, sodass das Internet ohne weiteren Klick funktioniert."
         case .statusDisconnected: return "Nicht verbunden"
@@ -1408,7 +1813,6 @@ extension L10nKey {
         case .updateCheckFailed: return "Prüfung konnte nicht abgeschlossen werden: %@"
         case .updateDevBuild: return "Dies ist ein Entwicklungs-Build ohne Versionsnummer; es gibt nichts zum Vergleichen."
         case .uninstallWhileRunningWarning: return "Die aktuelle Verbindung wird getrennt und die virtuelle Schnittstelle zerstört."
-        case .helperComponentVersion: return "Helfer · %@"
         case .helperVersionMismatch: return "Helfer %1$@ · App %2$@"
         case .helperUpdateBadge: return "%@ verfügbar"
         case .checkingHelper: return "Privilegierter Helfer wird überprüft…"
@@ -1450,15 +1854,16 @@ extension L10nKey {
         case .logRepeatTooltip: return "Diese Zeile wiederholte sich %1$ld Mal in Folge, erstmals um %2$@"
         case .downstreamShort: return "Down"
         case .upstreamShort: return "Up"
-        case .noIPConfigured: return "Keine IP-Adresse"
-        case .menuBarNoDevice: return "Kein Gerät erkannt. Telefon mit Datenkabel verbinden und USB-Tethering aktivieren."
-        case .menuBarReady: return "Bereit: %@. Hauptfenster zum Verbinden öffnen."
+        case .menuSettings: return "Einstellungen …"
+        case .simpleReadyHint: return "Drücken Sie die Taste, um es an diesem Mac zu nutzen"
+        case .deviceAdvancedOptions: return "Erweiterte Optionen"
+        case .networkPendingChanges: return "Ihre Änderungen sind noch nicht aktiv. Klicken Sie auf „Anwenden“, um sie zu übernehmen."
         case .openMainWindow: return "Hauptfenster öffnen"
         case .quit: return "Beenden"
         case .quitTooltip: return "Beenden schließt nur die Oberfläche; eine bestehende Verbindung bleibt aktiv."
         case .dnsEffectivenessTooltip: return "Im manuellen Modus hängt die DNS-Wirksamkeit vom System-Resolver ab; maßgeblich ist die Rückmeldung unter „Zurzeit aktiv“."
         case .ipModeLabel: return "IPv4 konfigurieren"
-        case .connectBeforeConfiguring: return "Vor der Netzwerkkonfiguration ein Gerät verbinden"
+        case .connectBeforeConfiguring: return "Wird gespeichert und beim Verbinden eines Geräts automatisch angewendet"
         case .dhcpHelp: return "Das System fordert eine Adresse vom Gerät an; DNS und Routen werden automatisch eingerichtet"
         case .dhcpTooltip: return "Nahezu jedes Telefon-USB-Tethering betreibt einen eigenen DHCP-Server; dies ist die empfohlene Wahl. Die Anwendung wartet bis zu 10 Sekunden; ein Timeout bedeutet meist, dass Tethering am Gerät nicht aktiv ist."
         case .routerOptional: return "Optional"
@@ -1473,25 +1878,37 @@ extension L10nKey {
         case .primaryDefaultRoute: return "Primäre Standardroute"
         case .notEffective: return "Nicht aktiv"
         case .noAddressYet: return "%@ hat noch keine IP-Adresse. Konfiguration wählen und auf Anwenden klicken."
-        case .linkUp: return "Verbindung aktiv"
-        case .linkDown: return "Verbindung getrennt"
         case .transferPaused: return "Übertragung pausiert"
-        case .pendingDevice: return "Bereit zum Verbinden: %@"
-        case .noRNDISDeviceDetected: return "Kein RNDIS-Gerät erkannt. Telefon mit Datenkabel verbinden und „USB-Tethering“ am Telefon aktivieren."
+        case .noRNDISDeviceDetected: return "Kein Telefon oder Gerät gefunden. Mit einem Datenkabel verbinden und „USB-Tethering“ am Telefon aktivieren."
         case .interfaceLabel: return "Schnittstelle"
-        case .interfaceCreating: return "Wird erstellt…"
         case .connectDisabledHint: return "Verbinden Sie zuerst ein Gerät mit aktivem USB-Tethering"
+        case .dismiss: return "Schließen"
+        case .sessionFailedTitle: return "Verbindung beendet"
+        case .sessionFailureDisconnected: return "Das Gerät wurde getrennt. Prüfen Sie das Kabel und ob USB-Tethering noch aktiv ist, und verbinden Sie erneut."
+        case .sessionFailureAccessDenied: return "macOS hat den Zugriff auf das Gerät verweigert. Möglicherweise verwendet es eine andere App oder ein anderer Treiber."
+        case .sessionFailureBusy: return "Eine andere App verwendet das Gerät. Beenden Sie sie und verbinden Sie erneut."
+        case .sessionFailureTimedOut: return "Das Gerät reagiert nicht mehr. Trennen Sie es, schließen Sie es wieder an und verbinden Sie erneut."
+        case .detailsLabel: return "Details"
+        case .done: return "Fertig"
+        case .simpleNoDevice: return "Kein Gerät"
+        case .panelNeedsSetup: return "TetherKitNext ist noch nicht eingerichtet. Schließe die Einrichtung im Fenster ab."
+        case .simpleNoDeviceHint: return "Schließen Sie Ihr Telefon an und aktivieren Sie USB-Tethering"
+        case .simpleDeviceReady: return "Bereit zum Verbinden"
+        case .simpleChooseDevice: return "Gerät auswählen"
+        case .simpleUseAddress: return "%1$@ für diese Sitzung verwenden"
+        case .simpleNeedsAddress: return "Dieses Gerät braucht eine Adresse. Legen Sie sie in den Netzwerkeinstellungen fest."
+        case .simpleOpenNetworkSettings: return "Netzwerkeinstellungen …"
+        case .autoConnectToggle: return "Automatisch verbinden"
+        case .autoConnectHelp: return "Nur wenn dieser Mac kein WLAN und kein Ethernet hat, einmal pro Anschließen."
+        case .autoConnectWaiting: return "Keine automatische Verbindung: Dieser Mac ist bereits über WLAN oder Ethernet verbunden."
+        case .powerButtonLabel: return "Verbindung"
         case .throughputSectionTitle: return "Durchsatz"
-        case .throughputLive: return "Echtzeit"
-        case .throughputDownstream: return "Down (Gerät -> Mac)"
-        case .throughputUpstream: return "Up (Mac -> Gerät)"
         case .throughputDownstreamFPS: return "Down-Framerate"
         case .throughputUpstreamFPS: return "Up-Framerate"
         case .chartTime: return "Zeit"
         case .chartRate: return "Rate"
         case .chartDirection: return "Richtung"
         case .throughputCollecting: return "Erfassung…"
-        case .throughputPlaceholder: return "Live-Durchsatz wird nach dem Verbinden angezeigt"
         case .totalDownstream: return "Gesamt Down"
         case .totalUpstream: return "Gesamt Up"
         case .downstreamFrames: return "Down-Frames"
@@ -1500,6 +1917,12 @@ extension L10nKey {
         case .upstreamDropped: return "Up verworfen"
         case .kernelDrops: return "Kernel-Verwürfe"
         case .transmitBackpressure: return "TX-Gegendruck"
+        case .powerConnecting: return "Verbinden…"
+        case .powerDisconnecting: return "Trennen…"
+        case .simpleNoAddressHint: return "Dieses Gerät hat Ihrem Mac keine Adresse zugewiesen."
+        case .setupHelperPlain: return "TetherKitNext benötigt eine kleine Hintergrundkomponente, um die Netzwerkverbindung herzustellen. macOS fordert Sie einmalig zur Freigabe auf."
+        case .setupLearnMore: return "Mehr erfahren"
+        case .autoConnectHelpDetail: return "Verbindet, wenn ein Gerät angeschlossen wird, aber nur, wenn dieser Mac keine WLAN- oder Ethernet-Verbindung hat. Einmal pro Anschließen: Nach dem Trennen bleibt es getrennt, bis Sie es erneut anschließen."
         }
     }
 
@@ -1533,6 +1956,12 @@ extension L10nKey {
         case .donationExplanation: return "Issen Software Group은 저 혼자 운영하고 있으며, 현재는 개발을 지속하기 위해 후원에 의존하고 있습니다. Issen Software Group이 특정 목표와 수익을 달성한 후에는 무료 앱에서 더 이상 후원을 요청하지 않을 것입니다."
         case .donateViaPayPal: return "PayPal로 후원하기"
         case .copyPayPalEmail: return "PayPal 이메일 복사 (juanesgtgt2@gmail.com)"
+        case .supportTitle: return "TetherKitNext가 유용한가요?"
+        case .supportBody: return "무료이며 한 사람이 개발합니다. 작은 후원이 개발을 이어 가는 데 도움이 됩니다."
+        case .supportUpdatedTitle: return "TetherKitNext %@(으)로 업데이트됨"
+        case .supportUpdatedBody: return "업데이트해 주셔서 감사합니다. 앱이 유용하다면 작은 후원이 다음 릴리스 개발에 도움이 됩니다."
+        case .supportFooter: return "%@(으)로 업데이트됨 · 개발 지원"
+        case .supportHide: return "다음 업데이트까지 숨기기"
         case .licensesTitle: return "오픈 소스 라이선스"
         case .licensesDone: return "완료"
         case .licensesTabNotices: return "고지 사항"
@@ -1607,6 +2036,36 @@ extension L10nKey {
         case .paneNetwork: return "네트워크"
         case .paneActivity: return "활동"
         case .paneSettings: return "설정"
+        case .paneInterfaces: return "인터페이스"
+        case .sidebarAdvancedSection: return "고급"
+        case .settingsAdvancedTools: return "고급 도구 표시"
+        case .settingsAdvancedToolsHelp: return "사이드바에 네트워크 진단 도구가 있는 고급 섹션을 추가합니다. 읽기 전용이며 테더링 동작에는 영향이 없습니다."
+        case .interfacesTitle: return "네트워크 인터페이스"
+        case .interfacesSubtitle: return "이 Mac의 모든 인터페이스와 주소, 실시간 트래픽을 시스템 카운터에서 읽어 표시합니다."
+        case .interfacesShowInactive: return "비활성 표시"
+        case .interfacesEmpty: return "활성 인터페이스 없음"
+        case .interfaceNoAddress: return "주소 없음"
+        case .interfaceActive: return "활성"
+        case .interfaceInactive: return "비활성"
+        case .closeWindow: return "윈도우 닫기"
+        case .statusConnectedLocal: return "연결됨 · 로컬 기기"
+        case .linkWaitingTitle: return "주소를 기다리는 중"
+        case .linkWaitingBody: return "기기가 아직 이 Mac에 주소를 할당하지 않았습니다. 휴대폰은 몇 초 걸릴 수 있으며, 이 화면은 자동으로 업데이트됩니다."
+        case .linkLocalTitle: return "로컬 기기 연결됨"
+        case .linkLocalBody: return "이 기기는 인터넷 연결이 아닌 전용 링크를 제공하므로 Mac은 계속 Wi-Fi 또는 이더넷으로 인터넷을 사용합니다. 기기용 앱에서 지금 기기에 접근할 수 있습니다."
+        case .linkThisMac: return "이 Mac"
+        case .linkDevice: return "기기"
+        case .linkPeerUnknown: return "아직 감지되지 않음"
+        case .linkSelfAssignedNote: return "기기에 DHCP 서버가 없어 양쪽 모두 자동 링크 로컬 주소(169.254.x.x)를 사용합니다."
+        case .linkSessionOnlyNote: return "이번 연결에만 적용되는 주소를 사용 중입니다. 저장된 네트워크 설정은 바뀌지 않습니다."
+        case .linkRetryAutomatic: return "자동 설정 다시 시도"
+        case .linkNoAddressTitle: return "기기에서 주소를 받지 못함"
+        case .linkNoAddressBody: return "기기가 주소를 할당하지 않았습니다. 기기가 고정 주소를 사용한다면 같은 네트워크의 주소를 이 Mac에 지정하세요. 이번 연결에만 적용됩니다."
+        case .linkUseAddress: return "이 주소 사용"
+        case .linkAddressPlaceholder: return "예: 192.168.1.10"
+        case .linkNoAddressPhoneHint: return "휴대폰을 연결했나요? USB 테더링이 켜져 있는지 확인하세요. 나중에 주소를 받으면 자동으로 업데이트됩니다."
+        case .linkRouteAllSkipped: return "‘모든 트래픽을 이 인터페이스로 라우팅’이 적용되지 않습니다. 이 기기에는 라우터가 없습니다."
+        case .helperRequestTimedOut: return "제시간에 응답하지 않았습니다"
         case .configureNetwork: return "구성…"
         case .setupTitle: return "TetherKitNext에 오신 것을 환영합니다"
         case .setupSubtitle: return "몇 가지 단계만으로 Android 스마트폰의 USB 테더링을 Mac의 네트워크 인터페이스로 변환할 수 있습니다."
@@ -1622,6 +2081,12 @@ extension L10nKey {
         case .launchAtLoginFailed: return "로그인 항목을 변경할 수 없습니다: %@"
         case .settingsUpdatesSection: return "업데이트"
         case .autoCheckUpdates: return "매일 업데이트 확인"
+        case .updateChannel: return "받을 버전"
+        case .updateChannelStable: return "안정 버전"
+        case .updateChannelDevelopment: return "개발 버전"
+        case .updateChannelStableHelp: return "완성된 버전만 받습니다."
+        case .updateChannelDevelopmentHelp: return "완성되기 전의 테스트 버전도 받습니다. 오류가 있을 수 있습니다."
+        case .updateChannelReturnHelp: return "다음 안정 버전이 나올 때까지 이 테스트 버전을 사용하고, 나오면 그 버전으로 업데이트합니다."
         case .checkNow: return "지금 확인"
         case .currentVersion: return "현재 버전 %@"
         case .settingsAboutSection: return "정보"
@@ -1631,6 +2096,18 @@ extension L10nKey {
         case .madeByVendor: return "Issen Software Group 제작"
         case .aboutApp: return "TetherKitNext 정보"
         case .showLicenses: return "라이선스 보기"
+        case .uninstallAppButton: return "TetherKitNext 제거…"
+        case .uninstallAppHelp: return "앱과 이 Mac에 남긴 모든 항목을 제거합니다."
+        case .uninstallAppProgress: return "제거하는 중…"
+        case .uninstallAppTitle: return "TetherKitNext를 완전히 제거할까요?"
+        case .uninstallAppMessage: return "백그라운드 구성 요소, 가상 인터페이스, tetherkitnext-cli 명령, 설정, 권한, 캐시, 보고서와 앱을 제거합니다:\n\n%@\n\n그런 다음 TetherKitNext가 종료됩니다. 이 작업은 취소할 수 없습니다."
+        case .uninstallAppTitleLeft: return "TetherKitNext를 완전히 삭제할 수 없음"
+        case .uninstallAppCopiesLeft: return "다른 항목은 모두 제거했지만 macOS가 다음 사본의 삭제를 허용하지 않았습니다. 휴지통으로 드래그하세요:\n\n%@"
+        case .uninstallNeedsComponent: return "tetherkitnext-cli 명령은 백그라운드 구성 요소만 제거할 수 있습니다. 활성화한 후 다시 제거하세요."
+        case .uninstallCommandLineRunning: return "tetherkitnext-cli가 터미널 창에서 연결되어 있습니다. Control-C로 중지한 후 다시 제거하세요."
+        case .uninstallNetworkServiceLeft: return "macOS가 TetherKitNext 네트워크 서비스의 제거를 허용하지 않았습니다. 다른 항목은 삭제하지 않았습니다. 다시 시도하거나 시스템 설정 › 네트워크에서 제거하세요."
+        case .authPromptUninstall: return "이 Mac에 설치한 모든 항목을 제거하려면 TetherKitNext에 관리자 권한이 필요합니다."
+        case .presenceReasonUninstall: return "TetherKitNext 완전히 제거"
         case .autoConfigureNetwork: return "연결 시 자동으로 네트워크 구성"
         case .autoConfigureNetworkHelp: return "연결 직후 네트워크 페이지에서 선택한 모드(기본값: 자동 DHCP)를 즉시 적용하여 추가 클릭 없이 인터넷이 작동하도록 합니다."
         case .statusDisconnected: return "연결되지 않음"
@@ -1653,7 +2130,6 @@ extension L10nKey {
         case .updateCheckFailed: return "확인을 완료할 수 없습니다: %@"
         case .updateDevBuild: return "버전 번호가 없는 개발 빌드이므로 비교할 대상이 없습니다."
         case .uninstallWhileRunningWarning: return "현재 연결이 끊어지고 가상 인터페이스가 파기됩니다."
-        case .helperComponentVersion: return "헬퍼 · %@"
         case .helperVersionMismatch: return "헬퍼 %1$@ · 앱 %2$@"
         case .helperUpdateBadge: return "%@ 사용 가능"
         case .checkingHelper: return "권한 있는 헬퍼 확인 중…"
@@ -1695,15 +2171,16 @@ extension L10nKey {
         case .logRepeatTooltip: return "이 줄은 연속으로 %1$ld회 반복되었습니다 (최초: %2$@)"
         case .downstreamShort: return "다운로드"
         case .upstreamShort: return "업로드"
-        case .noIPConfigured: return "IP 주소 없음"
-        case .menuBarNoDevice: return "장치가 감지되지 않았습니다. 데이터 케이블로 휴대폰을 연결하고 USB 테더링을 켜십시오."
-        case .menuBarReady: return "준비됨: %@. 연결하려면 메인 창을 여십시오."
+        case .menuSettings: return "설정…"
+        case .simpleReadyHint: return "버튼을 누르면 이 Mac에서 사용할 수 있습니다"
+        case .deviceAdvancedOptions: return "고급 옵션"
+        case .networkPendingChanges: return "변경 사항이 아직 적용되지 않았습니다. 적용을 클릭하십시오."
         case .openMainWindow: return "메인 창 열기"
         case .quit: return "종료"
         case .quitTooltip: return "종료해도 인터페이스만 닫히며 이미 설정된 연결은 계속 유지됩니다."
         case .dnsEffectivenessTooltip: return "수동 모드에서 DNS 적용 여부는 시스템 확인자에 따라 결정되므로 \"현재 유효\"에 표시된 값을 신뢰하십시오."
         case .ipModeLabel: return "IPv4 구성"
-        case .connectBeforeConfiguring: return "네트워크를 구성하기 전에 먼저 장치를 연결하십시오"
+        case .connectBeforeConfiguring: return "설정이 저장되며 장치가 연결되면 자동으로 적용됩니다"
         case .dhcpHelp: return "시스템이 장치에 주소를 요청하고 DNS와 경로가 자동으로 설정됩니다"
         case .dhcpTooltip: return "거의 모든 휴대폰의 USB 테더링은 자체 DHCP 서버를 실행하므로 이 설정이 권장됩니다. 적용 시 최대 10초 동안 대기하며, 시간 초과는 대개 장치에서 테더링이 켜져 있지 않음을 의미합니다."
         case .routerOptional: return "선택 사항"
@@ -1718,25 +2195,37 @@ extension L10nKey {
         case .primaryDefaultRoute: return "기본 기본 경로"
         case .notEffective: return "적용되지 않음"
         case .noAddressYet: return "%@에 아직 IP 주소가 없습니다. 구성을 선택하고 적용을 누르십시오."
-        case .linkUp: return "링크 연결됨"
-        case .linkDown: return "링크 끊김"
         case .transferPaused: return "전송 일시 중지됨"
-        case .pendingDevice: return "연결 준비됨: %@"
-        case .noRNDISDeviceDetected: return "RNDIS 장치가 감지되지 않았습니다. 데이터 케이블로 휴대폰을 연결하고 휴대폰에서 \"USB 테더링\"을 켜십시오."
+        case .noRNDISDeviceDetected: return "휴대폰 또는 장치를 찾을 수 없습니다. 데이터 케이블로 연결하고 휴대폰에서 \"USB 테더링\"을 켜십시오."
         case .interfaceLabel: return "인터페이스"
-        case .interfaceCreating: return "생성 중…"
         case .connectDisabledHint: return "먼저 USB 테더링이 켜진 장치를 연결하십시오"
+        case .dismiss: return "닫기"
+        case .sessionFailedTitle: return "연결이 종료됨"
+        case .sessionFailureDisconnected: return "장치 연결이 끊어졌습니다. 케이블과 USB 테더링이 켜져 있는지 확인한 후 다시 연결하십시오."
+        case .sessionFailureAccessDenied: return "macOS에서 장치 접근을 허용하지 않았습니다. 다른 앱이나 드라이버가 사용 중일 수 있습니다."
+        case .sessionFailureBusy: return "다른 앱이 장치를 사용 중입니다. 해당 앱을 종료한 후 다시 연결하십시오."
+        case .sessionFailureTimedOut: return "장치가 응답하지 않습니다. 장치를 뽑았다가 다시 꽂은 후 연결하십시오."
+        case .detailsLabel: return "세부 정보"
+        case .done: return "완료"
+        case .simpleNoDevice: return "장치 없음"
+        case .panelNeedsSetup: return "TetherKitNext 설정이 아직 끝나지 않았습니다. 창에서 완료하세요."
+        case .simpleNoDeviceHint: return "휴대폰을 연결하고 USB 테더링을 켜십시오"
+        case .simpleDeviceReady: return "연결 준비됨"
+        case .simpleChooseDevice: return "장치 선택"
+        case .simpleUseAddress: return "이번 세션에 %1$@ 사용"
+        case .simpleNeedsAddress: return "이 장치에는 주소가 필요합니다. 네트워크 설정에서 설정하십시오."
+        case .simpleOpenNetworkSettings: return "네트워크 설정…"
+        case .autoConnectToggle: return "자동으로 연결"
+        case .autoConnectHelp: return "이 Mac에 Wi-Fi나 이더넷이 없을 때만, 연결할 때마다 한 번."
+        case .autoConnectWaiting: return "자동으로 연결하지 않음: 이 Mac은 이미 Wi-Fi 또는 이더넷에 연결되어 있습니다."
+        case .powerButtonLabel: return "연결"
         case .throughputSectionTitle: return "처리량"
-        case .throughputLive: return "실시간"
-        case .throughputDownstream: return "다운로드 (장치 -> Mac)"
-        case .throughputUpstream: return "업로드 (Mac -> 장치)"
         case .throughputDownstreamFPS: return "다운로드 프레임 레이트"
         case .throughputUpstreamFPS: return "업로드 프레임 레이트"
         case .chartTime: return "시간"
         case .chartRate: return "속도"
         case .chartDirection: return "방향"
         case .throughputCollecting: return "수집 중…"
-        case .throughputPlaceholder: return "연결하면 실시간 처리량이 표시됩니다"
         case .totalDownstream: return "총 다운로드"
         case .totalUpstream: return "총 업로드"
         case .downstreamFrames: return "다운로드 프레임"
@@ -1745,6 +2234,12 @@ extension L10nKey {
         case .upstreamDropped: return "업로드 드롭"
         case .kernelDrops: return "커널 드롭"
         case .transmitBackpressure: return "TX 역압력"
+        case .powerConnecting: return "연결 중…"
+        case .powerDisconnecting: return "연결 해제 중…"
+        case .simpleNoAddressHint: return "이 장치가 Mac에 주소를 할당하지 않았습니다."
+        case .setupHelperPlain: return "TetherKitNext는 네트워크 연결을 만들기 위해 작은 백그라운드 구성 요소가 필요합니다. macOS가 한 번 허용을 요청합니다."
+        case .setupLearnMore: return "자세히 알아보기"
+        case .autoConnectHelpDetail: return "장치를 연결하면 자동으로 연결합니다. 단, 이 Mac에 Wi-Fi 또는 이더넷 연결이 없을 때만 연결합니다. 연결할 때마다 한 번만: 연결을 끊으면 다시 꽂을 때까지 끊긴 상태로 유지됩니다."
         }
     }
 

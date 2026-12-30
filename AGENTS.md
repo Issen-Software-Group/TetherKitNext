@@ -3,6 +3,10 @@
 > This file serves as the **working memory** for AI agents and human maintainers.
 > Update the corresponding sections after completing a commit. Read this file before starting any work to avoid repeating known pitfalls.
 >
+> **Shared-runner policy is mandatory**: before pushing anything, read [Section 10](#10-ci--shared-macos-runner-policy-mandatory-always). Every push can start macOS jobs on runners that other projects share.
+>
+> **Writing and hygiene rules are mandatory**: comments, docs, secrets and leftover files follow [Section 11](#11-comments-documentation-and-repository-hygiene-mandatory-always).
+>
 > **Naming**: Starting in 1.0, this project was renamed **TetherKitNext** (maintained by Issen Software Group, forked from `XiaoMiku01/TetherKit`). Identifiers in the historical entries prior to row 42 of Section 5 were batch-renamed alongside the codebase and describe behavior at the time they were written (originally named `TetherKit` / `tetherkit-cli` / `com.tetherkit.*`).
 
 ---
@@ -30,7 +34,7 @@ Verified on: macOS 26.5.1 (Darwin 25.5.0), Apple Silicon `arm64`, Apple Clang 21
 | CPU | 10 logical cores, including **4 Performance cores** (`hw.perflevel0.logicalcpu = 4`). Data-path threads request P-cores via QoS | `sysctl hw.ncpu hw.perflevel0.logicalcpu` |
 | `-mcpu=apple-m1` / `-mcpu=native` | Supported, but **off by default** (see trade-offs in `cmake/Optimizations.cmake`) | Compile test |
 | `ninja` | **Not assumed installed**; use default Unix Makefiles generator | `which ninja` |
-| CMake | 4.3.3+ | `cmake --version` |
+| CMake | 4.3.3 on the dev machine; minimum 3.24 (`cmake_minimum_required` in `CMakeLists.txt`) | `cmake --version` |
 
 ### 2.2 `libusb`
 
@@ -96,8 +100,13 @@ Verified on: macOS 26.5.1 (Darwin 25.5.0), Apple Silicon `arm64`, Apple Clang 21
 
 ```
 TetherKitNext/
-├── AGENTS.md              Agent and maintainer working memory
+├── AGENTS.md              Agent and maintainer working memory (section 10: CI policy)
 ├── README.md              User-facing documentation (English)
+├── CONTRIBUTING.md        How to contribute, incl. the shared-runner CI rules
+├── CODE_OF_CONDUCT.md     Contributor Covenant 2.1
+├── SECURITY.md            Private vulnerability reporting, supported versions
+├── LICENSE, THIRD_PARTY_NOTICES.md  MIT license; upstream attribution and third-party notices
+├── CLAUDE.md, GEMINI.md   Point to this file
 ├── CMakeLists.txt         Top-level CMake build configuration
 ├── .clang-format          Code formatting rules (Google style base, 100 columns)
 ├── .clang-tidy            Static analysis and naming rules
@@ -105,12 +114,15 @@ TetherKitNext/
 │   ├── FindLibUSB.cmake        libusb-1.0 discovery (pkg-config + Homebrew fallback)
 │   ├── CompilerWarnings.cmake  Warning flags INTERFACE target
 │   ├── Sanitizers.cmake        ASan/UBSan/TSan options
-│   └── Optimizations.cmake     Data-path optimization flags and trade-offs
+│   ├── Optimizations.cmake     Data-path optimization flags and trade-offs
+│   └── tetherkitnext_exports.txt  Exported-symbol allowlist for libtetherkitnext (`_tk_*`)
 ├── include/tetherkitnext/     Public headers (organized by module)
-│   ├── common/messages.def     All user-facing localized strings (X-macro, Chinese & English)
+│   ├── common/                 Errors, logging, i18n (messages.def: all C++ user-facing strings, zh + en), rings, stats
+│   ├── rndis/ usb/ net/ core/  Protocol codec + state machine, libusb transport, feth/BPF, bridge + runtime
 │   └── capi/                   C ABI — sole extern "C" boundary in the project
-├── src/                   C++ implementation
+├── src/                   C++ implementation (same modules as include/)
 │   ├── version.cc.in           CMake version template
+│   ├── common/ rndis/ usb/ net/ core/
 │   ├── capi/                   C ABI implementation (sessions, network config, logs, orphan cleanup)
 │   └── app/                    CLI entry point
 ├── gui/                   SwiftUI application (SwiftPM package; see docs/GUI-ARCHITECTURE.md)
@@ -118,13 +130,17 @@ TetherKitNext/
 │   ├── Sources/TetherKitNextIPC/   Shared between App and helper: XPC protocol, models, auth, i18n
 │   ├── Sources/TetherKitNextCore/  Swift wrapper around the C ABI
 │   ├── Sources/TetherKitNextHelper/  Privileged helper daemon (root, launched via SMAppService / launchd)
+│   ├── Sources/TetherKitNextUIModel/ Testable UI logic (sidebar panes, interface traffic); no libtetherkitnext dependency
 │   ├── Sources/TetherKitNextApp/   SwiftUI user interface
-│   ├── Resources/              App-Info.plist, LaunchDaemon plist, AppIcon
+│   ├── Tests/                  TetherKitNextIPCTests, TetherKitNextUIModelTests (XCTest)
+│   ├── Resources/              App-Info.plist, LaunchDaemon plist, AppIcon, third-party license texts (Sparkle)
 │   └── Scripts/                Build and helper uninstall scripts
+├── scripts/               libusb build, release build, DMG packaging (dmg/ assets), Sparkle appcast + update signature, comment-only change check
+├── .github/               CI and signing (`firmar.yml`) workflows (SHA-pinned actions), release notes template, PR template, issue forms
 ├── tests/                 doctest unit test suite
 ├── benchmarks/            Lightweight benchmark harness and microbenchmarks
-├── third_party/doctest/   Vendored doctest 2.4.12 single-header library
-└── docs/                  Design documentation, protocol reference, benchmarks, security audit
+├── third_party/           Vendored doctest 2.4.12 (tests only) and its CMakeLists.txt
+└── docs/                  Development, testing, releases; design, protocol reference, benchmarks, security audit
 ```
 
 Dependency direction is **strictly unidirectional**:
@@ -151,11 +167,11 @@ Swift targets only import `libtetherkitnext` (exporting only `_tk_*` symbols via
 | Category | Convention | Example |
 |---|---|---|
 | Namespace | `lower_case` | `tetherkitnext`, `tetherkitnext::rndis` |
-| Types (`class`/`struct`/`enum`/alias) | `CamelCase` | `RndisStateMachine`, `BpfLink` |
-| Functions & Methods | `CamelCase` | `SendEncapsulatedCommand()` |
-| Local variables & parameters | `lower_case` | `frame_len`, `max_transfer_size` |
-| Private / protected member variables | `lower_case_` (trailing underscore) | `handle_`, `request_id_` |
-| Constants (`constexpr` / enum values) | `k` + `CamelCase` | `kMaxFrameSize`, `kCacheLineSize` |
+| Types (`class`/`struct`/`enum`/alias) | `CamelCase` | `StateMachine`, `BpfLink` |
+| Functions & Methods | `CamelCase` | `Transact()` |
+| Local variables & parameters | `lower_case` | `frame_bytes`, `max_transfer_size` |
+| Private / protected member variables | `lower_case_` (trailing underscore) | `handle_`, `awaited_request_id_` |
+| Constants (`constexpr` / enum values) | `k` + `CamelCase` | `kNotificationBytes`, `kCacheLineSize` |
 | Macros | `UPPER_CASE` | |
 | Filenames | `snake_case`, `.cc` and `.h` | `spsc_ring.h`, `bpf_link.cc` |
 
@@ -238,19 +254,14 @@ Legend: `✅ Completed` `🚧 In Progress` `⬜ Not Started`
 | 43 | `feat(gui): Touch ID confirmation for privileged actions (1.1.0)` | ✅ | `LAContext` + Team ID XPC pinning + `admin` group check; XPC rev 5 |
 | 44 | `fix(gui): make background component restart reliable on first click (1.1.1)` | ✅ | `HelperInstaller.reregister()` waits for `launchd` state transition and retries |
 | 45 | `feat(gui): add Spanish/Japanese/German/Korean i18n, donations, licenses sheet, and graceful disconnect (1.2.0)` | ✅ | Full 6-language L10n tables; non-blocking deadSession teardown in helper; LicensesSheet fallback; GUI supports 6 languages but the C++ library only en/zh (`Language.cValue` falls back to English); failed sessions stay visible (no forced reset to idle) |
+| 46 | `security` + `feat(gui)`: local-link devices, Sparkle self-update, menu bar panel as the simple mode, hardening, macOS 27 and shared-runner CI | ✅ | 1.3.0, PR #8. (1) Local-link devices (drones, controllers, goggles, gadget boards), Sparkle self-update, one-button menu bar panel, opt-in auto-connect, update channels, complete uninstall. (2) Hardening: SHA-pinned actions, spawn fd hygiene, review-driven fixes (pitfalls 37-44, 47). (3) Infrastructure: macOS 27 CI, UI snapshots, shared-runner CI policy (section 10). See docs/MACOS-27.md, docs/ADVANCED-TOOLS.md, docs/LOCAL-DEVICES.md and the SECURITY-AUDIT addendum |
 
-### Current Status (TetherKitNext, 2026-10-06)
+### Current Status
 
-- **Distribution**: Signed and notarized universal DMG (`scripts/build-release.sh`, shared across CI and releases). Security audit documented in [docs/SECURITY-AUDIT.md](docs/SECURITY-AUDIT.md).
-- **Privileged Daemon**: `SMAppService` with label `com.tetherkitnext.helperd`, executed in-place from the `.app` bundle; automatically cleans up legacy `com.tetherkit.helper` installs on first run. XPC protocol revision 5.
-- **CI**: Native builds and tests on `macos-15`, `macos-26`, and `macos-15-intel`, universal `.app` + DMG packaging, Intel hardware DMG installation smoke test, ThreadSanitizer, and `feth` ABI gate.
-
-### Historical Upstream Status (Recorded at v0.1.5)
-
-- **Tests**: 23 CTest suites passing (including `common.i18n` placeholder verification); 17 SwiftPM unit tests passing (`LocalizationTests`, `HelperConstantsTests`, `AuthorizationTests`).
-- **Build**: Zero warnings under `-Werror` across CLI, shared library (`libtetherkitnext`), and SwiftUI GUI.
-- **Runtime**: `--version`, `--help`, and `--list` work without root; bilingual Chinese/English switching updates GUI views, app menus, C++ library logs, and helper messages immediately at runtime.
-- **End-to-End Hardware Benchmarks**: **RX 324–327 Mbps / TX 239–302 Mbps** over USB 2.0 High-Speed (426 Mbps theoretical limit); zero TX drops after `WaitForSendCapacity` fix.
+- **Distribution**: Signed and notarized universal DMG (`scripts/build-release.sh`, shared across CI and releases). In-app updates through **Sparkle 2.10.1** (user-confirmed; an EdDSA-signed `appcast.xml` on every signed release; stable and development channels) once the key pair of section 9.2 exists; otherwise check-only. Security audit documented in [docs/SECURITY-AUDIT.md](docs/SECURITY-AUDIT.md).
+- **Privileged Daemon**: `SMAppService` with label `com.issensoftware.tetherkitnext.helper`, executed in-place from the `.app` bundle; on start it removes legacy `com.tetherkit.helper` installs and stops the daemon of releases 1.0 to 1.2 (pitfall 54). XPC protocol revision 6.
+- **Tests**: 24 CTest suites (incl. `core.peer_address`); SwiftPM suites (`TetherKitNextIPCTests`: localization, helper constants, authorization, code signing, rate formatting; `TetherKitNextUIModelTests`: panes, interface traffic, link assessment, auto-connect policy, session failure, polling policy, support prompt, preferences migration, release selection). Test names and messages are English; only test data that checks multibyte handling or the zh table itself is Chinese.
+- **CI** (tiered by the shared-runner policy, section 10): Native builds and tests on `macos-15`, `macos-26`, `macos-15-intel` and `xcode-27` (macOS 27 Golden Gate), universal `.app` + DMG packaging, Intel hardware DMG installation smoke test, ThreadSanitizer, `feth` ABI gate (also on macOS 27), and a macOS 27 GUI build + launch smoke test. All actions are GitHub's own and pinned to commit SHAs. **CodeQL** (`codeql.yml`: c-cpp, swift, actions, python; security-extended; PRs and `main`; pinned to macOS 26 / Xcode 26) and **Lint** (`lint.yml`: clang-format 18 on changed lines, blocking; clang-tidy on changed sources, advisory). **UI snapshots** (`ui-snapshots.yml`) run only on the triggers in section 10. The `CI result` job in `ci.yml` is the single required check. Section 10 says what runs when.
 
 ### GUI & Architecture Notes
 
@@ -306,6 +317,7 @@ Open items for future investigation:
 - [ ] Bimodal TCP TX throughput (~240 vs. ~300 Mbps stable modes, both with 0 retransmissions).
 - [ ] Bidirectional RTT inflation (0.4 ms idle → 16.6 ms under full RX load).
 - [ ] Static IPv4 DNS adoption across macOS network transitions (DHCP path is verified).
+- [ ] Survey of RNDIS parameters across Android OEM kernels (sampled so far: vivo with 10 packets / 15800 bytes, mainline Linux gadget with 1 packet / 1580 bytes).
 
 ### 6.4 Verified: Real-Device End-to-End (Android USB Tethering)
 
@@ -319,9 +331,9 @@ RNDIS negotiation complete: version 1.0, MTU 1500, device aggregation limit 1580
 
 ### 6.5 Fixed: High-Load TX Frame Drops
 
-**Root cause**: `Bridge::RunTransmitExtractor` immediately discarded remaining frames in a batch when the 4-slot USB bulk OUT pool was full instead of waiting a few hundred microseconds for a transfer completion.
+**Root cause**: `Bridge::RunTransmitExtractor` discarded the rest of a batch when the 4-slot USB bulk OUT pool was full, instead of waiting for a transfer completion.
 
-**Fix**: `SendFrames` returns `SendOutcome{consumed, sent_frames, sent_bytes, skipped}` and the bridge calls `WaitForSendCapacity(50ms)` when `consumed == 0`, delegating burst absorption to the 4 MiB kernel BPF buffer.
+**Fix**: `SendFrames` returns `SendOutcome{consumed, sent_frames, sent_bytes, skipped}`; when `consumed == 0` the bridge calls `WaitForSendCapacity(50ms)`, and the 4 MiB kernel BPF buffer absorbs bursts. The full analysis is in [docs/BENCHMARKS.md](docs/BENCHMARKS.md).
 
 | Metric | Before Fix | After Fix |
 |---|---:|---:|
@@ -363,10 +375,38 @@ RNDIS negotiation complete: version 1.0, MTU 1500, device aggregation limit 1580
 21. **Ad-hoc signed builds cannot register `SMAppService` daemons**; sign with an Apple Development or Developer ID identity (`TETHERKITNEXT_SIGN_IDENTITY`) when testing locally.
 22. **Never hard-link private framework SPIs** (`_SCNetworkInterfaceCreateWithBSDName`); always resolve via `dlsym` with a fallback (`managed_network_service.cc`).
 23. **Changing the default route alone does not switch DNS**; promote the managed `SCNetworkService` to the top of `ServiceOrder` when routing all traffic through the phone.
-24. **The `SMAppService` daemon does not automatically restart when `.app` is replaced**; compare `build <git sha>` build IDs in addition to semantic versions so the UI prompts to restart the background component.
+24. **The `SMAppService` daemon does not automatically restart when `.app` is replaced**; compare `build <git sha>` build IDs in addition to semantic versions so the UI can tell. From 1.3.0-beta.8 the daemon exits by itself when its executable was replaced and no session exists (`HelperService.exitIfUpdated`), and launchd starts the new one. Don't re-register it after an update: that leaves the app without a daemon for seconds, and it showed the setup steps again.
 25. **Preserve legacy identifiers (`com.tetherkit.helper`, `libtetherkit*`, `"TetherKit"` service prefix) in cleanup code** during renames so upgrades clean up prior installations.
 26. **`dmgbuild` background images fail to render in Finder on macOS 15/26**; `scripts/make-dmg.sh` applies the DMG window layout using Finder via AppleScript on a temporary read-write image.
 27. **`SMAppService.unregister()` returning does not mean `launchd` has finished removing the job**; always use `HelperInstaller.reregister()` (which waits for state transitions and retries) to restart the daemon.
+28. **macOS 26+ draws window chrome by the `LC_BUILD_VERSION` `sdk` stamp, not by what the code was compiled against.** A SwiftPM link can stamp the deployment target (14.0), so the app gets legacy chrome. `build-gui.sh` rewrites `sdk` with `vtool` (keeping `minos`) and fails if the signed app is below 26. Any other packaging path (e.g. a Homebrew formula) must do the same.
+29. **Don't reintroduce a SwiftUI `Window` scene for the main window.** With a `MenuBarExtra`, SwiftUI resurrects it when the app is activated. `MainWindowController` owns an `NSWindow`; reopen via `MainWindowController.shared?.present()`. Without a window scene there is no default File ▸ Close, so keep the explicit ⌘W `CommandGroup`, and use `@AppStorage` (no `@SceneStorage`, there is no scene).
+30. **`getifaddrs` byte counters (`struct if_data`) are 32-bit and wrap at 4 GiB.** Read 64-bit counters from the `NET_RT_IFLIST2` sysctl (`if_msghdr2.ifm_data`, `if_data64`); a decrease then always means the interface was recreated (`feth` pairs are, every session).
+31. **Root child processes must be spawned with `POSIX_SPAWN_CLOEXEC_DEFAULT`** (`process_runner.cc`), or they inherit the daemon's BPF / socket / libusb descriptors.
+32. **Pin GitHub Actions to full commit SHAs** and keep `persist-credentials: false` on checkouts. The organization allows only GitHub's own actions, and Dependabot cannot create branches here: bump the SHAs by hand.
+33. **⚠️ A libusb built on macOS 27 / with the macOS 27 SDK segfaults in device enumeration on macOS 15 and 26** (`capi.basics` → `tk_list_devices`), even with `MIN_MACOS=13.3`. Found when CI's xcode-27 job shared the libusb cache with macos-15/26; root cause not yet known. Shipping builds therefore select **Xcode 26** explicitly (`Xcode_26*`, not "newest"), and the libusb cache key includes the SDK + OS version. The `macos-15` DMG smoke job (`tetherkitnext-cli --list`) catches a regression.
+34. **Never persist a device's "kind" (internet vs local link).** A phone that is slow to hand out a lease or whose upstream is down would be remembered as a local device. `LinkAssessment` is recomputed from live facts every poll; addresses applied for local devices are session-only (`AppModel.sessionOnlyAddress`) and must never be written to `networkConfiguration`. Never probe internet reachability to decide it (docs/LOCAL-DEVICES.md).
+35. **"Route all traffic" must follow the router, not the request.** `ConfigureManagedDhcpService(make_primary: true)` reorders services before the lease exists; `ApplyDhcp` demotes the service again when no stable router appears (`DemoteManagedNetworkService`). Keep that pairing in any new DHCP path.
+36. **Learn the peer address only from on-link-only frames** (ARP sender; IPv4 to 255.255.255.255 or 224.0.0.0/24). A phone forwards internet traffic, so ordinary unicast sources are remote hosts.
+37. **`tx_free_slots_` is strictly SPSC: only the libusb completion callback pushes.** The send thread must never push a slot back (two producers lose slots and the 4-slot pool drains for good); an unused slot goes to `held_tx_slot_` and is reused first.
+38. **Control replies are matched by RequestId, not just type** (`StateMachine::awaited_request_id_`). A late reply to a timed-out QUERY would otherwise answer the next QUERY of the same type. RESET_CMPLT is the only completion without an id.
+39. **A failed `Bridge::Start` must shut the data channel down itself**: `running_` stays false, so `Stop()` won't, and in-flight bulk IN callbacks would write into the destroyed `rx_ring_`.
+40. **Each `DirectionCounters` has one writer.** RX drops seen by the injector thread go to `rx_inject_counters_` and are merged in `Bridge::Snapshot()`.
+41. **The orphan registry is rewritten atomically** (temp file with `O_EXCL|O_NOFOLLOW`, then `rename`), and re-creating a known interface name takes the new owner PID; a stale dead PID would make the next startup destroy a live interface.
+42. **XPC calls time out after `HelperConstants.requestTimeout`** (`HelperClient.invoke`), so a daemon that never replies cannot wedge `isBusy` and polling. Only clear the cached connection from *its own* invalidation handler. The one other reset: a failed version probe while the daemon is not found yet (`HelperClient.resetConnection`, 3 s probe timeout), because a connection made before the user approved the daemon in System Settings never recovers, and the app would only see the daemon after a relaunch.
+43. **After clearing a configuration or destroying the interface, reconcile the kernel default route with configd** (`ReconcileSystemDefaultRoute`, called from `ApplyNone`, the interface-destroyed callback, and `tk_net_apply` whenever a DHCP or static configuration does not take the default route or fails). Manual-mode "route all traffic" changes the kernel route behind configd's back, so configd never reinstalls the primary service's route on its own. Read `State:/Network/Global/IPv4` for the target; never cache the previous gateway (stale after a network change or helper restart), and never touch a default route through another interface (VPNs).
+44. **Before talking to a device, re-enumerate and pass VID/PID with the bus address** (`AppModel.startSession`). Android re-enumerates when tethering is toggled; the C filter ANDs every given field, so a stale address can never select another device.
+45. **Format changed C/C++ lines with clang-format 18 before pushing**: `git clang-format --binary clang-format-18 --extensions c,h,cc,cpp,hpp --diff origin/main` must print no hunks (the Lint workflow blocks otherwise). Don't reformat untouched code. `.clang-format` declares `NamespaceMacros: [TEST_SUITE]` so doctest suites keep their unindented bodies.
+46. **CodeQL must stay on macOS 26 / Xcode 26** until CodeQL supports traced builds on macOS 27 and Swift 6.4; libusb (and, for the Swift job, the C++ library) are built before `init` so only our code is analyzed.
+47. **The daemon reports `.failed` exactly once, then drops the dead session** (the next `sessionStatus` is `.idle`). Every reader of `sessionStatus` in the app must hand a failed status to `AppModel.apply(status:)`, which keeps it as `lastFailure` until the user dismisses it or starts a new session. Classify failures only by the libusb error *name* (`SessionFailureCause`), never by localized wording.
+48. **Sparkle self-update invariants.** (a) `CFBundleVersion` is `firmar.yml`'s run number and Sparkle compares it, so releases must only come from there, and that workflow must never be recreated or renamed (its count would restart). (b) The public key (`SPARKLE_ED_PUBLIC_KEY` variable) and private key (`SPARKLE_ED_PRIVATE_KEY` secret) must be a pair; `scripts/firmar-actualizacion.swift` proves it before signing. `firmar.yml` carries a copy of that script, and the build job fails if they differ. (c) Copy `Sparkle.framework` with `ditto` and re-sign it inside-out before the app (Downloader.xpc keeps its entitlements). (d) Keep `SUAllowsAutomaticUpdates` off: updates are always user-confirmed. (e) Replacing the app does not restart the daemon; the daemon exits by itself once no session is running (pitfall 24). (f) The app is dockless most of the time, so `SoftwareUpdater` opts into gentle reminders: scheduled updates Sparkle would show behind other apps go to the gear dot and Settings badge instead. (g) Only Developer ID builds embed the public key (an ad-hoc test build cannot pass Sparkle's signing check). (h) Channels (`UpdateChannel`, Settings › Updates): until the user chooses, a test version follows development and a stable one stable. Every signed release carries its own `appcast.xml`; stable copies on the stable channel read the fixed `releases/latest` address, everyone else gets the feed of the newest release of the channel, chosen by version (`ReleaseSelection`). Going from development to stable never downgrades: the app stays put until the next stable release. That works only because build numbers grow across both (a).
+49. **Two surfaces, one purpose each, and auto-connect.** (a) The menu bar panel (`MenuBarPanel`) is the everyday way to connect; the main window holds every option. There is no layout to choose. Don't add settings, charts or logs to the panel, and don't build a second small view: the panel's gear and window buttons lead to the window (`MainWindowController.present(_:)`). (b) The window can stay closed for good, so whatever the user must know or do to connect has to work in the panel: unfinished setup, errors (`alertMessage` while the window has no view tree), several devices, devices without an address. (c) macOS can hide the menu bar item (notch, menu bar settings), so opening the app from the Finder or the Dock always shows the window. (d) Auto-connect never starts a session while the Mac has Wi-Fi/Ethernet (NWPathMonitor; our `feth*` excluded; unknown = online), fires once per plug-in, treats a running/stopped session as "handled", and needs a stable 10 s offline period before failover. All of it is in `AutoConnectPolicy` (unit-tested); keep the rules there, not in views. (e) Whether an install existed before this launch (`PreferencesMigration.indicatesExistingInstall`) must be measured first in `AppModel.start()`, before anything writes a preference. (f) Color rule (`Design`): neutral by default, accent for selection and the main action, green only for "connected", orange/red only for problems. No glows, tinted backgrounds or decorative gradients.
+50. **Never waste shared macOS runners** (section 10). One push used to start ~35 macOS jobs (push + pull_request duplicates, a matrix per workflow, about ten pushes in a day), and a single snapshot job then queued for over half an hour. Keep PRs draft while iterating, batch pushes, test locally, don't re-run macOS jobs for cosmetic changes, and justify any new macOS job.
+51. **Comments state the current why; docs describe the present; nothing secret, personal or generated is committed** (section 11). A comment or doc cleanup is proven comment-only with `scripts/check-comment-only.py` before it is pushed.
+52. **Nothing may cost CPU while only the menu bar item is visible.** A closed main window keeps no SwiftUI tree (`AppModel.showsWindowContent`; ordering a window out does not stop its layout), and background polling follows `PollingPolicy` (1 s with live rates, version check every 10 s, log feed and network every 5 s). Polling every part at 500 ms with the hidden window laid out on every poll cost ~17% CPU on Apple Silicon. Open the window via `MainWindowController.present()` only, which rebuilds the tree first. The menu bar label reads only `AppModel.menuBarSymbol` / `menuBarSpeed`, which change when the visible item does; reading `status` there redraws it on every poll. The panel drops its content when it closes (`MenuBarPanel.isOpen`).
+53. **The support card must never become a nag.** Its rules live only in `SupportPrompt` (unit-tested): it appears after the first connected session (or on an updated install), the ✕ or opening the donation page hides it until the app is updated to any other version (patch releases and prereleases included), and the menu bar panel shows it only right after an update, never over a failure banner. No pop-ups, no badges, no timers. Settings keeps the full donation section regardless.
+54. **Bundle identifiers.** The app is `com.issensoftware.tetherkitnext`, its daemon and Mach service `….helper`, the CLI `….cli`. Releases 1.0 to 1.2 used `com.tetherkitnext.app` / `com.tetherkitnext.helperd` (`HelperConstants.Previous`). The daemon label had to change with the app: a 1.x daemon that is still loaded accepts only the previous app identifier. `PreferencesMigration` copies the settings before anything reads them; the user approves the background component once more. Changing an identifier again needs all of that again, and breaks Sparkle's expectations once self-updating builds exist.
+55. **Complete uninstall.** Anything new that the app or the daemon leaves outside the bundle (a file, preference domain, launchd label, network object) must be added to `UninstallPlan` / `SystemCleanup` in the same change. Keep the order described in docs/GUI-ARCHITECTURE.md, match only our exact identifiers and never use `sfltool resetbtm` or delete a `feth` that is not in our registry.
 
 ---
 
@@ -395,8 +435,132 @@ TETHERKITNEXT_LIB_DIR=$PWD/build/lib swift test  --package-path gui
 # Full release build: universal libusb + universal C++ + tests + App + DMG
 ./scripts/build-release.sh
 
+# Code graph for dead-code and architecture checks (Graphify; local tree-sitter parse, no API key).
+# Output goes to graphify-out/ (git-ignored). Cross-check every "unused" symbol with git grep:
+# the graph does not link Swift `.member` uses, protocol callbacks or C API exports.
+uv tool install graphifyy && graphify extract . --code-only
+GRAPHIFY_BACKEND=none graphify cluster-only .   # report in graphify-out/GRAPH_REPORT.md without LLM labels
+
 # Smoke-test CLI localization (English & Chinese)
 ./build/bin/tetherkitnext-cli --lang en --help
 ./build/bin/tetherkitnext-cli --lang zh --list
 ctest --test-dir build -R common.i18n --output-on-failure
 ```
+
+---
+
+## 9. Signing and Releases
+
+- Signed releases are made only by `.github/workflows/firmar.yml`. Don't change its name (the organization's rule for who may sign depends on it), its triggers or its signing jobs without the owner's approval. Its text is in Spanish, like the organization template it comes from.
+- Don't use `secrets.*` in any other workflow, and never ask for, read or print certificates, passwords, keys or codes. The Apple secrets already exist in the organization. No `pull_request_target`, no `secrets: inherit`.
+- Its cleanup steps delete the certificate before and after every signature: never remove them, and never install the certificate on a machine.
+- Don't start a signature, merge, or publish a release unless the owner asked for it in that conversation.
+- Secrets and variables use the organization's standard names. Don't rename them or invent others.
+- Before changing any of this, read the organization's private signing guide. Without access to it, ask the owner.
+
+### 9.1 How a release is made
+
+See [docs/releases.md](docs/releases.md).
+
+### 9.2 Self-update key (Sparkle)
+
+Without it, a test version only says that a newer one exists, and `firmar.yml` refuses to make a stable release. The owner created the pair on their own computer with the script of the organization's private signing guide, never an agent or a workflow. The names are the organization's standard ones:
+
+| Name | Kind | Content |
+|---|---|---|
+| `SPARKLE_ED_PRIVATE_KEY` | Secret of this repository | Private key, 32 bytes in base64. The owner keeps a copy outside GitHub |
+| `SPARKLE_ED_PUBLIC_KEY` | Variable of this repository | Public key. The build writes it to `SUPublicEDKey` in Info.plist |
+
+The private key never appears in a chat, log, command line or commit. Never replace an existing pair: installed copies would reject every later update.
+
+### 9.3 Local signed build (optional, on a Mac with an own identity)
+
+```bash
+export TETHERKITNEXT_SIGN_IDENTITY="Developer ID Application: <Name> (<TEAMID>)"
+./scripts/build-release.sh
+```
+
+---
+
+## 10. CI & Shared macOS Runner Policy (**Mandatory, Always**)
+
+GitHub-hosted macOS runners are shared and scarce. GitHub's documented limit is **5 concurrent macOS jobs** on Free/Pro/Team plans (50 on Enterprise), and "during periods of high demand, jobs that run on macOS runners may take longer to start." AI-driven development multiplies branches, pushes and runs. This project must stay a good neighbour **without weakening what is checked before a merge or a release**. Every agent and maintainer follows these rules; changing them needs the maintainer's explicit approval.
+
+### 10.1 What runs when (implemented in the workflows; keep it this way)
+
+| Trigger | macOS jobs |
+|---|---|
+| Docs-only change (`*.md`, `docs/`, licence, issue templates) | **None** (`ci.yml` `plan` job; CodeQL `paths-ignore`) |
+| Push to `main` with content that already passed the full set | **None** in `ci.yml` |
+| Manual run with scope `fast` | 2 jobs: `C++ + feth ABI · macos-26`, `Universal app + DMG`. For checking a draft that cannot be built locally |
+| Push to a **draft** PR | **None.** Linux checks only: clang-format and CodeQL for Actions and Python |
+| PR **ready for review** (and pushes to it), push to `main`, manual run | **Full set**: C++ + feth ABI on macos-15/26/15-intel/xcode-27, universal app, Intel/old-macOS DMG install test, macOS 27 GUI, ThreadSanitizer, CodeQL C/C++ + Swift, clang-tidy (when C++ sources changed) |
+| DMG layout scripts changed (`scripts/make-dmg.sh`, `scripts/dmg/`) on a full run | + Finder DMG window check |
+| `ui-snapshots` label, PR leaving draft with GUI changes, or manual run | UI snapshots (macOS 26 + 15) |
+| `firmar.yml`, by hand | Build, then sign (one job each; `solo_compilar` only builds) |
+
+- `push` triggers only on `main`; branches are covered by their PR. CodeQL does run again on `main` after a merge: its alerts are compared against that run. **Never** add `push: branches: ["**"]` back: it doubled every run.
+- Concurrency groups use `github.event.pull_request.number || github.ref`, so a new push cancels the previous run of the same PR.
+- `CI result` (`ci.yml` `result` job) is the single required check: it always reports, so skipped jobs never block a merge. It is an **allowlist**: only `success` and `skipped` pass. Anything else fails it, including `abandoned` (a job no runner ever picked up, seen on 2026-12-01 when the macOS queue was saturated). Never turn it back into a denylist of `failure`/`cancelled`.
+- One VM per OS: build once, run unit tests and the root `feth` gate in the same job. Don't split jobs that run on the same OS without a reason.
+
+### 10.2 Rules for agents and contributors
+
+1. **Open PRs as draft and iterate there.** Mark ready for review only when the work is complete; that triggers the full set once.
+2. **Batch pushes.** Commit freely, push related commits together. Don't push to "see if it compiles" what you can compile or test locally; on a Mac, run `ctest` and `swift test` first.
+3. **Run local checks first**: clang-format on changed lines (pitfall 45), unit tests, script syntax, `actionlint` for workflow edits, and `scripts/check-comment-only.py` for comment-only changes.
+4. **Docs-only or workflow-only commits that need no run**: add `[skip ci]` to the commit message (works for `push` and `pull_request`; it must be the PR's HEAD commit).
+5. **Never re-run macOS jobs for cosmetic checks**, never "Re-run all jobs" for one failure (re-run the failed job only), and never re-trigger a run to "refresh" results. Don't push while a needed macOS run is still queued: it cancels that run and puts a new one at the back of the queue.
+6. **UI screenshots on purpose**: request them once per batch of UI changes (label or manual run), never per push.
+7. **No new macOS jobs, matrix entries, schedules or longer timeouts without a written reason** in the PR. Move anything that doesn't need macOS to Linux.
+8. **Report queue time honestly.** If a macOS job is queued, say so and wait (or work on something else); don't retrigger it.
+
+---
+
+## 11. Comments, Documentation and Repository Hygiene (**Mandatory, Always**)
+
+Much of this codebase was written or translated with AI agents. A repository-wide audit (December 2026) found ~60 stale or history-narrating comments, 14 "this machine" translation slips, 1,409 over-long comment lines, contradictory docs, and an unreferenced screenshot. These rules keep that from coming back. They apply to people and agents alike.
+
+### 11.1 Code comments
+
+1. **Explain why, not what or when.** A comment states a constraint, an invariant or a reason the code cannot show (a Darwin quirk, an ABI fact, a threading or security rule). Don't restate the next line.
+2. **No change narration.** No "used to", "previously", "the old implementation", "now that", "we fixed", "back then", "regression for the bug where", dates of changes, or references to sessions, agents or reviews. State the current rule and its reason. History belongs in commit messages and PR descriptions.
+3. **No issue or PR numbers as the explanation.** Write the reason ("fixed width so the menu bar item does not jitter"), not "upstream issue #1". External references that document a platform quirk are fine (e.g. libusb issue #1288).
+4. **Say what is true everywhere.** Never "this machine", "on my Mac" or a single measurement stated as a universal fact. Cite the measured value with its source ("2048 on macOS 26, see section 2.4") or say "this Mac" / "the host" when that is what is meant.
+5. **Plain style.** No "★ … ★" or `* Title *` banners (use a plain first line or `// MARK: -`), no "deliberately"/"on purpose" filler (pitfall 16), at most one or two **bold** words per comment, no `--` as a dash in prose (use a comma, colon, semicolon or parentheses).
+6. **Line length.** C/C++ comments ≤ 100 columns (`.clang-format`); Swift comments ≤ 120; shell/YAML/Python comments ≤ 100. Wrap when you touch a comment.
+7. **One home per explanation.** When the same quirk matters in several files, explain it fully once (or in a pitfall here) and point to it elsewhere ("see AGENTS.md pitfall 12").
+8. **No commented-out code and no finished TODOs.** Delete them; git keeps history.
+9. **Comment-only changes must be proven comment-only.** After any comment or wording cleanup, run `scripts/check-comment-only.py` (against `HEAD` for uncommitted work, or `origin/main` for a branch). It strips comments from both versions and fails on any other difference. Then run clang-format on the changed C/C++ lines (pitfall 45).
+
+### 11.2 Documentation
+
+1. **Docs describe the present.** No dated "Current Status (date)" headings, no "this change", no "(new)", no struck-through rows. Dated content is only for audits and reviews (e.g. SECURITY-AUDIT addenda, MACOS-27 review date).
+2. **One source of truth.** Facts live in one place and other docs link to it: coding conventions (section 4), pitfalls (section 7), open verification items (section 6.3), CI policy (section 10). Don't copy them into other files.
+3. **Verify against the code before writing.** Job names, file paths, versions, counts, minimums (CMake 3.24, macOS 14 to run / 15 + Xcode 26 to build), language lists (GUI: six; C++ library and CLI: English and Chinese) must match the code. When you change behaviour, update every doc that describes it in the same change.
+4. **Remove, don't annotate.** When a feature or file is removed, delete its docs (or move still-true facts to a reference note) instead of adding "removed" remarks. Spike and history documents are trimmed to what is still true.
+5. **No instructions that destroy content** (e.g. "regenerate by redirecting into this hand-written file").
+6. **Links must resolve.** Check relative links and anchors after renaming or deleting a doc, including citations in code comments.
+
+### 11.3 Secrets, personal data and environment values
+
+1. **Never commit secrets**: keys, tokens, certificates (.p12, .p8, .pem, .cer, .key, .mobileprovision), Sparkle private keys, passwords, `.env` files. `.gitignore` blocks the usual files; don't override it. Workflows read secrets only from `secrets.*`, never echo them, never put them on a command line, never enable `set -x` near them; pass keys through stdin or a `RUNNER_TEMP` file that is deleted afterwards.
+2. **No personal or machine-specific values in tracked files**: no `/Users/<name>`, `/home/<name>`, `/private/var/folders`, agent scratch paths (`/tmp/claude`, scratchpads), real names in signing identities, personal emails or hostnames. Use placeholders (`Developer ID Application: <Name> (<TEAMID>)`). The public donation address is a maintainer decision, not something agents add or spread.
+3. **If a secret is ever committed**: stop, tell the maintainer, rotate the secret, and only then discuss rewriting history. Removing it from the tip is not enough.
+4. **Scan before large pushes** of new files: a secret scanner (e.g. `detect-secrets scan --all-files`) or at least a grep for key prefixes and personal paths, over the tree and the branch's history.
+
+### 11.4 Leftover files
+
+1. **Nothing generated or temporary is committed**: build output, logs, screenshots, reports, plans, `.orig`/`.rej`/`.bak` files, agent notes or summaries. Agent scratch work stays outside the repository.
+2. **Every committed asset is referenced** (by the README, a doc, a script or the build). Delete unreferenced images and scripts.
+3. **Reports to the user go in the chat or PR, not in new Markdown files**, unless the maintainer asks for a document.
+
+---
+
+## 12. Before Finishing a Change
+
+1. The tests pass, locally or in CI, and the PR says what was tested, where, and what could not be ([docs/testing.md](docs/testing.md)).
+2. The documents and the release notes match the change, and new texts exist in every language.
+3. clang-format (pitfall 45) and, for comment-only changes, `scripts/check-comment-only.py` are clean.
+4. Nothing secret, personal or generated is in the diff (section 11).
+5. The version does not change unless the owner wants to publish.

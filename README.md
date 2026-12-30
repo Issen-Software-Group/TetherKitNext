@@ -10,16 +10,14 @@
 </p>
 
 <p align="center">
-  <sub>By <a href="https://issen.kurokamicorp.com/"><b>Issen Software Group</b></a> · based on <a href="https://github.com/XiaoMiku01/TetherKit">TetherKit</a> by XiaoMiku01</sub>
+  <a href="https://github.com/Issen-Software-Group/TetherKitNext/releases/latest/download/TetherKitNext.dmg"><img src="https://img.shields.io/badge/Download_for_macOS-TetherKitNext.dmg-2EA44F?style=for-the-badge&logo=apple&logoColor=white" alt="Download TetherKitNext for macOS"></a>
+  <a href="https://github.com/Issen-Software-Group/TetherKitNext/releases/latest"><img src="https://img.shields.io/github/v/release/Issen-Software-Group/TetherKitNext?label=version&style=for-the-badge" alt="Latest version"></a>
+  <img src="https://img.shields.io/badge/macOS-14%2B_%C2%B7_Apple_silicon_%26_Intel-555555?style=for-the-badge" alt="macOS 14 or later, Apple silicon and Intel">
 </p>
 
 <p align="center">
-  <a href="https://www.paypal.com/donate/?business=juanesgtgt2%40gmail.com&no_recurring=0&item_name=Issen+Software+Group">
-    <img src="https://img.shields.io/badge/Donate-PayPal-00457C.svg?logo=paypal&logoColor=white&style=flat-square" alt="Donate with PayPal">
-  </a>
+  <a href="#install">Install</a> · <a href="#using-it">Using it</a> · <a href="#troubleshooting">Troubleshooting</a> · <a href="#documentation">Documentation</a> · <a href="https://github.com/Issen-Software-Group/TetherKitNext/releases">All releases</a> · <a href="#support--donations">Donate</a>
 </p>
-
----
 
 ## What it does
 
@@ -34,24 +32,27 @@ connection, so your Mac gets online through your phone's mobile data or Wi-Fi.
 - **One click to connect.** Plug in, click **Connect**, and you're online.
 - **Lives in the menu bar**, with an optional live speed readout.
 - **Command-line tool included** for scripts and power users.
+- **Not just phones.** Drones and their remote controllers, FPV goggles, boards like the
+  Raspberry Pi in USB gadget mode, cameras and other devices that use the same USB networking
+  (RNDIS) work too. TetherKitNext recognizes when a device is a private link rather than an
+  internet connection and says so ([details](#devices-that-arent-phones)).
 - **Interface in 6 languages** (English, Spanish, Chinese, Japanese, German, and Korean).
 
 Tested with real phones at about **325 Mbps download / 240–300 Mbps upload** over USB 2.0,
 close to what the cable can carry.
 
-> **TetherKitNext** is made by [**Issen Software Group**](https://issen.kurokamicorp.com/). It is a fork of
+> **TetherKitNext** is made by [**Issen Software Group**](https://issensoftware.com). It is a fork of
 > [TetherKit](https://github.com/XiaoMiku01/TetherKit) by XiaoMiku01, which wrote the original
 > driver. TetherKitNext adds a signed app you install by dragging it to Applications, support
 > for both Apple Silicon and Intel, a redesigned interface, a security review
 > ([docs/SECURITY-AUDIT.md](docs/SECURITY-AUDIT.md)) and several fixes. See
-> [NOTICE.md](NOTICE.md).
-
----
+> [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
 ## Install
 
-1. Download the latest **TetherKitNext .dmg** from the
-   [Releases page](https://github.com/AA-EION/TetherKitNext/releases).
+1. **[Download TetherKitNext.dmg](https://github.com/Issen-Software-Group/TetherKitNext/releases/latest/download/TetherKitNext.dmg)**
+   (always the latest version; older versions and test builds are on the
+   [Releases page](https://github.com/Issen-Software-Group/TetherKitNext/releases)).
 2. Open it and drag **TetherKitNext** into **Applications**.
 3. Open TetherKitNext from your Applications folder.
 4. Click **Enable Background Component**. macOS will ask you to allow it once, in
@@ -61,7 +62,7 @@ close to what the cable can carry.
 That's it. Everything TetherKitNext needs lives inside the app. There's nothing else to download
 or install.
 
-> **Test builds (marked "Pre-release")** aren't signed by Apple yet, so macOS will refuse to
+> **Test builds up to 1.3.0-beta.5** aren't signed by Apple, so macOS will refuse to
 > open them the first time. After copying the app to Applications, go to
 > **System Settings › Privacy & Security** and click **Open Anyway**. You can also run this
 > in Terminal instead:
@@ -69,13 +70,32 @@ or install.
 
 ### Updating
 
-Download the new .dmg and replace the app in Applications. If the background component is
-still running the old version, **Settings** shows a button to restart it.
+Official releases update themselves. When a new version is out, TetherKitNext shows what
+changed and asks before doing anything: **Install and Relaunch**, **Remind Me Later** or **Skip This Version**.
+The download is checked against the project's signing key and Developer ID before it
+replaces the app, and the background component restarts with it (if a connection is active,
+it waits until you disconnect). You can also use **Check for Updates…** in the app menu.
+
+**Versions to receive**, in **Settings › Updates**, chooses between **Stable** and **Development**
+(test versions, before they are finished). You can go back to **Stable** at any time: you keep the
+test version you have, and update to the next stable one when it comes out.
+
+Builds without the project's update key only tell you that a new version exists and open its
+download page.
+
+Coming from 1.2.0 or earlier, update once by hand: download the new .dmg and replace the app
+in Applications. Your settings are kept, but macOS sees the background component as a new one, so
+the app asks you to **enable it once more**. If you had turned on *Open TetherKitNext at login*,
+check that it's still on in **Settings**.
 
 ### Uninstalling
 
-In the app, go to **Settings › Background Component › Disable…**, then drag TetherKitNext to the
-Trash.
+In the app, go to **Settings** and click **Uninstall TetherKitNext…** (it's also in the TetherKitNext
+menu). It asks once, then removes the background component, the virtual interface, the terminal
+command, your settings, permissions, caches and reports, and the app itself.
+
+macOS keeps a few records of its own that no app can erase, such as the system log and the list of
+downloaded files. They hold none of your settings. The `.dmg` you downloaded is yours to delete.
 
 ### Upgrading from TetherKit 0.2.0 betas
 
@@ -102,8 +122,6 @@ Then check **System Settings › General › Login Items & Extensions** and swit
 **System Settings › Network** is removed automatically when TetherKitNext's background component starts.
 You can also delete it yourself (select it, then **⋯ › Delete Service**).
 
----
-
 ## Using it
 
 1. Connect your phone with a USB cable. It must be a **data** cable; many cheap cables only
@@ -113,9 +131,25 @@ You can also delete it yourself (select it, then **⋯ › Delete Service**).
 3. In TetherKitNext, click **Connect**.
 
 TetherKitNext sets up the connection and gets an address automatically (DHCP), so internet works
-right away. The window shows connection status, live speed and your IP address.
+right away.
 
-The sidebar has five pages:
+### The menu bar and the window
+
+**Click the TetherKitNext icon in the menu bar** for everyday use: your device, one round button to connect, and the
+live speed. If you have several devices, you pick one there, and devices that need an address get a one-click fix.
+The gear opens the settings.
+
+**The window** has every option, organized in a sidebar (below). Open it from the menu bar panel, or by opening the app
+again. If you can't see the icon, the menu bar may be full or it may be hidden in System Settings; the window works on
+its own.
+
+**Connect automatically** (off by default; in Settings): connects when you plug in a
+device, **but only if your Mac has no Wi-Fi or Ethernet connection**, so plugging in your phone
+to charge never takes over a Mac that's already online. If Wi-Fi drops while the phone is plugged
+in, it connects after the Mac has been offline for about 10 seconds. It tries once per plug-in:
+after you disconnect, it stays disconnected until you plug the device in again.
+
+The window's sidebar has five pages:
 
 | Page | What's there |
 |---|---|
@@ -123,25 +157,57 @@ The sidebar has five pages:
 | **Device** | Choose which phone to use (if you have several), plus a couple of advanced options |
 | **Network** | Automatic (DHCP) or a manual/static IP, DNS servers, and whether to send *all* traffic through the phone |
 | **Activity** | A live log, useful when something goes wrong |
-| **Settings** | Background component, command-line tool, language, menu bar, start at login, updates |
+| **Settings** | Language, automatic connection, menu bar, start at login, advanced tools, updates, command-line tool, background component |
+
+**Advanced tools (optional).** Turn on *Settings › Show advanced tools* to add an **Advanced**
+section to the sidebar. Its first page, **Interfaces**, lists every network interface on your Mac
+with its addresses and live speed. It only reads your Mac's own counters and changes nothing.
+More network tools are planned there ([roadmap](docs/ADVANCED-TOOLS.md)). Leave it off and the
+app looks exactly as before.
 
 **Closing the window doesn't disconnect you.** TetherKitNext moves to the menu bar (the Dock icon
 disappears) and keeps the connection up. Click the menu bar icon to see speeds, connect or
 disconnect, or reopen the window. The connection keeps running even if you quit the app.
 
 **VPNs work.** In automatic (DHCP) mode, the connection is registered as a regular macOS
-network service, so VPN apps such as FortiClient can use it.
+network service, so VPN apps can use it.
 
 **Language**: switch between System, English, Spanish, Chinese, Japanese, German, and Korean at
 any time from the TetherKitNext menu, the menu bar panel, or Settings.
 
-**Updates**: TetherKitNext checks this project's GitHub releases once a day and tells you when
-there's a new version. You can turn this off in Settings. It never downloads or installs
-anything by itself.
+### Devices that aren't phones
 
----
+Many gadgets use the same USB networking as Android phones but are a **private link to the
+device**, not a way onto the internet: drones and their remote controllers (for desktop
+companion apps that update firmware, calibrate or download logs), FPV goggles, single-board
+computers in USB gadget mode, cameras, and more. On a Mac those used to need a
+kernel driver that no longer loads on current macOS and never ran on Apple Silicon.
 
-## Command-line tool
+Connect them the same way. TetherKitNext checks what the device actually offers and
+adjusts:
+
+| What the device does | What you see |
+|---|---|
+| Hands out an address **with** a router (a phone) | The normal connection. Nothing changes. |
+| Hands out an address **without** a router | **Connected · local device.** The Mac keeps using Wi-Fi or Ethernet for the internet; apps that work with the device can reach it. |
+| Has no DHCP server at all | After a short wait, TetherKitNext shows the device's own address if it saw it on the wire and suggests one for your Mac in the same network. One click applies it **for this connection only**. |
+
+- **Your internet is never taken over by a device that can't provide it.** "Route all traffic
+  through this interface" is only honored when the device offers a router.
+- **Nothing is remembered about the device.** The check runs live every time and keeps
+  running while you're connected. A phone that is simply slow to hand out an address shows
+  "Waiting for an address" and switches to the normal connection on its own once it does.
+  An address you set for a local device is used for that connection only and never replaces
+  your saved network settings.
+- Whether a device's own desktop software accepts the connection depends on that
+  software; TetherKitNext provides the network link it expects.
+
+**Updates**: TetherKitNext checks this project's GitHub releases once a day. When there's a
+new version it asks you first; official releases then download, verify and install it (see
+[Updating](#updating)), other builds open the download page. It never installs anything without your confirmation, and you can
+turn the check off in Settings.
+
+### Command-line tool
 
 The app includes `tetherkitnext-cli`. To use it from any Terminal window, open **Settings ›
 Command-line tool** and click **Install Command**. This adds it to `/usr/local/bin`.
@@ -173,38 +239,37 @@ Useful options (`tetherkitnext-cli --help` shows them all):
 Tip: `sudo` doesn't always pass your language setting through, so use `--lang en` or
 `--lang zh` if the output comes out in the wrong language.
 
----
-
 ## Troubleshooting
 
 | Problem | What to try |
 |---|---|
 | **"No device detected"** | Try another cable (many only charge). Make sure USB tethering is turned **on** on the phone. Unlock the phone and accept any "trust this computer" / USB prompt. |
 | **Stuck on "Allow TetherKitNext in System Settings"** | Open **System Settings › General › Login Items & Extensions** and turn TetherKitNext on. Make sure the app is in your **Applications** folder, not running from the downloaded disk image. |
-| **Connected, but no internet** | On the phone, check that mobile data or Wi-Fi actually works. On the **Network** page, turn on "route all traffic through this interface" if your Mac is also connected to another network. |
-| **Error about another program using the device** | Something else is holding the phone's USB connection, often an old HoRNDIS install. Remove it and restart. |
-| **Slow speeds** | Use a USB 3 port and a short, good cable. Close other tethering apps. See [docs/PERFORMANCE.md](docs/PERFORMANCE.md) for tuning. |
-| **Anything else** | The **Activity** page shows exactly what happened. Include it when you open an [issue](https://github.com/AA-EION/TetherKitNext/issues). |
+| **Connected, but no internet** | On the phone, check that mobile data or Wi-Fi actually works. On the **Network** page, turn on "route all traffic through this interface" if your Mac is also connected to another network. If the status says **local device**, the device doesn't offer internet at all (a drone, a board); that's expected. |
+| **"No address from the device"** | A phone: check that USB tethering is on; the page updates by itself when an address arrives. A device with a fixed address: use the suggested address, or type one in the device's network. |
+| **Error about another program using the device** | Something else is holding the phone's USB connection, often an old kernel driver for tethering (HoRNDIS). Remove it and restart. |
+| **Slow speeds** | Use a USB 3 port and a short, good cable. Close other tethering apps. See [Performance](docs/PERFORMANCE.md) for tuning. |
+| **Anything else** | The **Activity** page shows exactly what happened. Include it when you open an [issue](https://github.com/Issen-Software-Group/TetherKitNext/issues). |
 
----
-
-## Common questions
+### Common questions
 
 **Does Android USB tethering work on a Mac without this?**
 No. macOS has no driver for it, so the phone simply doesn't show up as a network connection.
 
 **Do I need to disable SIP or lower security on my Apple Silicon Mac?**
-No. That's only needed for old-style kernel drivers such as HoRNDIS. TetherKitNext is a normal app
+No. That's only needed for old-style kernel drivers. TetherKitNext is a normal app
 and never loads anything into the macOS kernel.
 
-**I used HoRNDIS before. Why switch?**
-HoRNDIS is a kernel extension. Recent macOS versions block it, and on Apple Silicon it
+**I used a kernel driver before. Why switch?**
+Recent macOS versions block kernel extensions like that one, and on Apple Silicon it
 requires rebooting into Recovery and lowering your security settings. TetherKitNext does the same
 job without any of that.
 
 **Which devices work?**
-Most Android phones with USB tethering. Also some Linux boards (Raspberry Pi Zero,
-BeagleBone) and older Windows phones. Run `tetherkitnext-cli --list` to check yours.
+Most Android phones with USB tethering, and other devices that use USB networking (RNDIS):
+drones and remote controllers, FPV goggles, Linux boards (Raspberry Pi Zero, BeagleBone),
+cameras and older Windows phones. Run `tetherkitnext-cli --list` to check yours. Devices that
+aren't phones are handled as local links; see [Devices that aren't phones](#devices-that-arent-phones).
 
 **Do I need this for an iPhone?**
 No. macOS supports iPhone USB tethering on its own.
@@ -215,9 +280,7 @@ creating the network connection, runs as a separate background component. It onl
 requests from the genuine TetherKitNext app and asks for your password before making changes. The
 full review is in [docs/SECURITY-AUDIT.md](docs/SECURITY-AUDIT.md).
 
----
-
-## How it works (short version)
+## How it works
 
 ```
  Android phone ──USB──▶ TetherKitNext ──▶ virtual network card ──▶ macOS network stack
@@ -231,17 +294,24 @@ into macOS. macOS treats them like any other network card: it gets an address, r
 and so on. Everything runs outside the kernel, so the worst a bug can do is make the app quit.
 It can't crash your Mac.
 
-More detail: [docs/DESIGN.md](docs/DESIGN.md) ·
-[docs/RNDIS-PROTOCOL.md](docs/RNDIS-PROTOCOL.md) ·
-[docs/GUI-ARCHITECTURE.md](docs/GUI-ARCHITECTURE.md)
+## Documentation
 
----
+| Guide | Covers |
+|---|---|
+| [How it works](docs/how-it-works.md) | How it is made and why |
+| [App architecture](docs/GUI-ARCHITECTURE.md) | The app, its background component and how they talk |
+| [Development](docs/development.md) | Building, environment variables and conventions |
+| [Testing](docs/testing.md) | What is tested, where, and what is not |
+| [Releases](docs/releases.md) | Versions, signing and publishing |
+| [RNDIS protocol](docs/RNDIS-PROTOCOL.md) | The USB protocol the phone speaks |
+| [Performance](docs/PERFORMANCE.md) | Tuning and measurements |
+| [Security](SECURITY.md) | Reporting a vulnerability, and the [security review](docs/SECURITY-AUDIT.md) |
 
 ## For developers
 
 ### Building
 
-You need macOS 14 or later, **Xcode 26** and CMake 3.24 or newer.
+The app runs on macOS 14 or later. Building it needs macOS 15 or later with **Xcode 26**, and CMake 3.24 or newer.
 
 ```bash
 # The whole thing: universal app + disk image, with all tests
@@ -266,7 +336,11 @@ export TETHERKITNEXT_SIGN_IDENTITY="Developer ID Application: Your Name (TEAMID)
 ./scripts/build-release.sh
 ```
 
----
+### Contributing
+
+Contributions are welcome. Please read [CONTRIBUTING.md](CONTRIBUTING.md) (building, tests, and
+how we keep CI light on GitHub's shared macOS runners) and the [Code of Conduct](CODE_OF_CONDUCT.md).
+Report security problems privately as described in [SECURITY.md](SECURITY.md).
 
 ## Support & Donations
 
@@ -281,8 +355,6 @@ TetherKitNext is free and open-source software. If it has been helpful to you, c
 * **PayPal**: [Donate via PayPal](https://www.paypal.com/donate/?business=juanesgtgt2%40gmail.com&no_recurring=0&item_name=Issen+Software+Group)
 * **PayPal Email**: `juanesgtgt2@gmail.com`
 
----
-
 ## License
 
 MIT, see [LICENSE](LICENSE).
@@ -292,4 +364,10 @@ LICENSE as the license requires).
 
 TetherKitNext includes [libusb](https://libusb.info/), which is licensed under the LGPL-2.1. Its
 license text ships inside the app, under *Settings › About › Show Licenses*. See
-[NOTICE.md](NOTICE.md) for details.
+[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) for details.
+
+<div align="center">
+<br>
+<img alt="TetherKitNext" src="docs/assets/icon.png" width="72">
+<p>Made by <a href="https://issensoftware.com">Issen Software Group</a> · <a href="mailto:contactus@issensoftware.com">contactus@issensoftware.com</a></p>
+</div>

@@ -3,13 +3,21 @@ import ServiceManagement
 import SwiftUI
 import TetherKitNextCore
 import TetherKitNextIPC
+import TetherKitNextUIModel
 
 /// Preference keys shared between views.
 enum PreferenceKey {
-    /// Show live rates next to the menu bar icon (upstream issue #1).
+    /// Show live rates next to the menu bar icon.
     static let menuBarShowsSpeed = "menuBarShowsSpeed"
-    /// Existing key: `defaults write com.tetherkitnext.app updateCheckDisabled -bool YES`.
+    /// Existing key: `defaults write com.issensoftware.tetherkitnext updateCheckDisabled -bool YES`.
     static let updateCheckDisabled = "updateCheckDisabled"
+    /// Opt-in "Advanced" sidebar section (network diagnostics). Off by default
+    /// so everyday users only ever see the tethering flow.
+    static let advancedToolsEnabled = "advancedToolsEnabled"
+    /// Interfaces page: also list interfaces that are down or have no address.
+    static let interfacesShowInactive = "interfacesShowInactive"
+    /// Last selected sidebar page (`Pane.rawValue`).
+    static let selectedPane = "selectedPane"
 }
 
 /// Everything about the app itself, gathered in one place instead of
@@ -22,18 +30,23 @@ struct SettingsPage: View {
     @AppStorage(PreferenceKey.menuBarShowsSpeed) private var menuBarShowsSpeed = true
     @AppStorage(PreferenceKey.updateCheckDisabled) private var updateCheckDisabled = false
     @AppStorage(AppModel.autoConfigureNetworkKey) private var autoConfigureNetwork = true
+    @AppStorage(PreferenceKey.advancedToolsEnabled) private var advancedToolsEnabled = false
     @State private var launchAtLogin = SMAppService.mainApp.status == .enabled
     @State private var showingLicenses = false
     @State private var copiedPayPal = false
 
     var body: some View {
         Form {
-            backgroundSection
-            commandLineSection
+            // Rarely needed, so it is near the end, except when the component needs a restart: the sidebar badge
+            // sends the user here for that.
+            if model.helperVersionMismatch != nil { backgroundSection }
             generalSection
             updatesSection
+            commandLineSection
+            if model.helperVersionMismatch == nil { backgroundSection }
             donationSection
             aboutSection
+            uninstallSection
         }
         .formStyle(.grouped)
         .frame(maxWidth: Design.Window.contentMaxWidth)
@@ -65,8 +78,15 @@ struct SettingsPage: View {
                     .disabled(model.isBusy)
                     .help(L(.updateHelperDetail))
                 Spacer()
+            }
+
+            // Its own row, away from the routine restart: this one removes the
+            // component (and stops a running session).
+            HStack {
+                Spacer()
                 Button(L(.uninstallHelperMenuItem), role: .destructive,
                        action: requestHelperUninstall)
+                    .foregroundStyle(.red)
                     .disabled(model.isBusy)
             }
         }
@@ -126,6 +146,11 @@ struct SettingsPage: View {
     private var generalSection: some View {
         Section(L(.settingsGeneralSection)) {
             LanguagePicker(model: model)
+            Toggle(isOn: $model.autoConnectEnabled) {
+                Text(L(.autoConnectToggle))
+                Text(L(.autoConnectHelp))
+            }
+            .help(L(.autoConnectHelpDetail))
             Toggle(isOn: $autoConfigureNetwork) {
                 Text(L(.autoConfigureNetwork))
                 Text(L(.autoConfigureNetworkHelp))
@@ -135,11 +160,19 @@ struct SettingsPage: View {
                 .onChange(of: launchAtLogin) { _, enabled in
                     setLaunchAtLogin(enabled)
                 }
+            Toggle(isOn: $advancedToolsEnabled) {
+                Text(L(.settingsAdvancedTools))
+                Text(L(.settingsAdvancedToolsHelp))
+            }
         }
     }
 
     private func setLaunchAtLogin(_ enabled: Bool) {
         let service = SMAppService.mainApp
+        // Writing `launchAtLogin` back below re-fires onChange; when it already matches the
+        // service, stop here, or a failed register() would be followed by a pointless
+        // unregister() whose error overwrites the first, useful one.
+        guard enabled != (service.status == .enabled) else { return }
         do {
             if enabled {
                 try service.register()
@@ -160,12 +193,26 @@ struct SettingsPage: View {
     private var updatesSection: some View {
         Section(L(.settingsUpdatesSection)) {
             Toggle(L(.autoCheckUpdates), isOn: Binding(get: { !updateCheckDisabled },
-                                                        set: { updateCheckDisabled = !$0 }))
+                                                        set: {
+                                                            updateCheckDisabled = !$0
+                                                            SoftwareUpdater.shared.setAutomaticallyChecks($0)
+                                                        }))
+            Picker(selection: $model.updateChannel) {
+                Text(L(.updateChannelStable)).tag(UpdateChannel.stable)
+                Text(L(.updateChannelDevelopment)).tag(UpdateChannel.development)
+            } label: {
+                Text(L(.updateChannel))
+                Text(updateChannelHelp)
+            }
             LabeledContent {
                 HStack {
                     if let update = model.availableUpdate {
                         Button(L(.helperUpdateBadge, update.version)) {
-                            model.updateCheckResult = .updateAvailable(update)
+                            if SoftwareUpdater.shared.isAvailable {
+                                Task { await model.checkForUpdates() }
+                            } else {
+                                model.updateCheckResult = .updateAvailable(update)
+                            }
                         }
                         .buttonStyle(.link)
                     }
@@ -179,17 +226,19 @@ struct SettingsPage: View {
         }
     }
 
-    // MARK: Support & Donations
+    private var updateChannelHelp: String {
+        switch model.updateChannel {
+        case .development: return L(.updateChannelDevelopmentHelp)
+        case .stable: return L(UpdateChecker.isPrerelease ? .updateChannelReturnHelp : .updateChannelStableHelp)
+        }
+    }
 
-    private static let donationEmail = "juanesgtgt2@gmail.com"
-    private static let donationURL = URL(
-        string: "https://www.paypal.com/donate/?business=juanesgtgt2%40gmail.com&no_recurring=0&item_name=Issen+Software+Group")
+    // MARK: Support & Donations
 
     private var donationSection: some View {
         Section(L(.settingsDonationSection)) {
             VStack(alignment: .leading, spacing: Design.Spacing.small) {
                 Label(L(.donationTitle), systemImage: "heart.fill")
-                    .foregroundStyle(.pink)
                     .font(.headline)
 
                 Text(L(.donationExplanation))
@@ -199,18 +248,15 @@ struct SettingsPage: View {
 
                 HStack(spacing: Design.Spacing.small) {
                     Button {
-                        if let url = Self.donationURL {
-                            NSWorkspace.shared.open(url)
-                        }
+                        model.openDonationPage()
                     } label: {
                         Label(L(.donateViaPayPal), systemImage: "heart.fill")
                     }
-                    .buttonStyle(.borderedProminent)
-                    .tint(.pink)
+                    .buttonStyle(.bordered)
 
                     Button(copiedPayPal ? L(.copied) : L(.copyPayPalEmail)) {
                         NSPasteboard.general.clearContents()
-                        NSPasteboard.general.setString(Self.donationEmail, forType: .string)
+                        NSPasteboard.general.setString(Vendor.donationEmail, forType: .string)
                         copiedPayPal = true
                         Task {
                             try? await Task.sleep(for: .seconds(2))
@@ -222,6 +268,23 @@ struct SettingsPage: View {
                 .padding(.top, Design.Spacing.tight)
             }
             .padding(.vertical, 4)
+        }
+    }
+
+    // MARK: Uninstall
+
+    private var uninstallSection: some View {
+        Section {
+            LabeledContent {
+                Button(model.isUninstalling ? L(.uninstallAppProgress) : L(.uninstallAppButton), role: .destructive) {
+                    Task { await model.uninstallApplication() }
+                }
+                .foregroundStyle(.red)
+                .disabled(model.isBusy)
+            } label: {
+                Text(L(.uninstall))
+                Text(L(.uninstallAppHelp))
+            }
         }
     }
 

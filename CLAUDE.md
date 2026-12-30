@@ -1,0 +1,3 @@
+# TetherKitNext
+
+@AGENTS.md
