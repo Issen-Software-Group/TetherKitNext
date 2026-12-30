@@ -12,6 +12,8 @@ How to run the tests is in [development.md](development.md#building-and-testing)
 | Lock-free queues | ThreadSanitizer | CI: macOS 26 |
 | App logic, texts in six languages, update channels, uninstall plan | Swift unit tests | CI: macOS 26 |
 | Installing the disk image | Smoke test | CI: macOS 15 on Intel |
+| Signing and notarizing | `firmar.yml`, 1.3.0-beta.6 and beta.7 | GitHub's macOS 26, and installed on a real Mac |
+| Updating inside the app | 1.3.0-beta.6 to beta.7 | A real Mac |
 | Real traffic | iQOO Z10x, Android 15, USB 2.0 | [Results](../AGENTS.md#64-verified-real-device-end-to-end-android-usb-tethering) |
 
 GitHub's Macs have SIP disabled, so anything that depends on it needs a normal Mac.
@@ -20,8 +22,8 @@ GitHub's Macs have SIP disabled, so anything that depends on it needs a normal M
 
 These need a Mac with a signed build. A simulation or a successful build does not count.
 
-- Signing and notarizing with `firmar.yml`.
-- Updating from one signed version to the next, and changing between stable and development versions.
+- That the background component renews itself after an update (from 1.3.0-beta.8 on), and changing between stable and
+  development versions.
 - Upgrading from 1.2.0: settings kept, previous background component stopped, new one approved.
 - Uninstalling from Settings: that nothing listed in
   [App architecture](GUI-ARCHITECTURE.md) is left behind.
